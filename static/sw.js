@@ -1,4 +1,4 @@
-const CACHE_NAME = "mwh-v4.6.42";
+const CACHE_NAME = "mwh-v4.6.43";
 const STATIC_ASSETS = [
   "/",
   "/static/manifest.json"

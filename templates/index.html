@@ -14,10 +14,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow+Condensed:wght@300;400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.3/dist/leaflet.css">
-<meta name="app-version" content="4.6.42">
+<meta name="app-version" content="4.6.43">
 <script>
 try {
-    const CURRENT_VERSION = "4.6.42";
+    const CURRENT_VERSION = "4.6.43";
     const cached = localStorage.getItem("mwh-version");
     if (cached && cached !== CURRENT_VERSION) {
         localStorage.setItem("mwh-version", CURRENT_VERSION);
@@ -350,7 +350,7 @@ select:focus { border-color: var(--accent); }
             <div class="wc-section"><div class="wc-icon" style="color:var(--accent)">&#x1F4CD;</div><div><div class="wc-title">Getting Started</div><div class="wc-text">Pick your <b>dropzone</b> (or choose <b>Add my dropzone&hellip;</b> to add yours with an optional METAR station). Or type in the <b>&#x1F50D; search</b> box (a name, part of one, a city or a state; results appear 2 seconds after you stop typing, or press Enter). Tap <b>&#x2606; Favorite</b> to star a dropzone: favorites are listed first in the dropdown and in search, saved on this device and synced when you&rsquo;re signed in. On a phone the panel is a <b>drawer</b> at the bottom: tap or drag the handle to open and close it.</div></div></div>
             <div class="wc-section"><div class="wc-icon" style="color:var(--canopy)">&#9675;</div><div><div class="wc-title">Canopy Circle</div><div class="wc-text">The <b>dashed white circle</b> is a <b>1,200 ft pattern-start circle</b> at the DZ center. The <b>green circle</b> is how far out you can open (3,000 ft by default) and still fly back to reach the edge of that circle at <b>1,000 ft</b> to start your pattern. Wind stretches it toward the upwind side and squeezes it on the downwind side; in strong wind the downwind end is cut flat along a line tangent to the white circle. <b>Hover</b> (desktop) or <b>tap</b> (phone) the green edge to see the canopy settings and wind behind it. The <b>dashed green polygon</b> inside it is your <b>reserve range</b>: opening at 2,000 ft and reaching the same circle at 500 ft. It starts with a PD Optimum 143 at a 2.2:1 glide (change the reserve size/type in Canopy Settings, or hide it); the other reserve flight numbers are estimates. Tap its edge for the reserve details.</div></div></div>
             <div class="wc-section"><div class="wc-icon" style="color:var(--muted)">&#x2699;&#xFE0F;</div><div><div class="wc-title">Canopy Settings</div><div class="wc-text">Tap <b>Canopy Settings</b> and enter <b>canopy size, exit weight, type</b>, opening altitude and (optionally) a known glide ratio. Add your <b>reserve</b> size and type too. The circle, flight time and descent rate update to match your gear. Your settings are <b>saved on this device</b> and kept through app updates; <b>Reset to defaults</b> clears them.</div></div></div>
-            <div class="wc-section"><div class="wc-icon" style="color:var(--accent)">&#x1F4CA;</div><div><div class="wc-title">Winds by Altitude</div><div class="wc-text">Each row blends <b>GFS, ICON, HRRR, HRDPS and ECMWF</b>, weighted toward the models that agree. The <b>Agree</b> column shows how closely they match. <b>Surface</b> uses the live <b>METAR</b> for the current hour when your DZ has a station. Every altitude always shows a direction. When the wind is light and uncertain (a calm or variable METAR, or models that disagree, under 8 kt) the direction is still the weighted model average, marked <b>≈</b> (about) as an estimate. All directions and headings in the app (winds, METAR, jump run, plane heading, landing pattern) are <b>magnetic</b>, corrected for the DZ&rsquo;s magnetic variation (shown under Model Agreement), and headings you type are read as magnetic. Tap <b>Hide</b> to collapse the table. If the winds can&rsquo;t be loaded (the weather service is busy or you&rsquo;re offline), a red banner over the map says so and retries automatically after about a minute; tap it to retry right away.</div></div></div>
+            <div class="wc-section"><div class="wc-icon" style="color:var(--accent)">&#x1F4CA;</div><div><div class="wc-title">Winds by Altitude</div><div class="wc-text">Each row blends <b>GFS, ICON, HRRR, HRDPS and ECMWF</b>, weighted toward the models that agree. The <b>Agree</b> column shows how closely they match. <b>Surface</b> uses the live <b>METAR</b> for the current hour when your DZ has a station. Every altitude always shows a direction. When the wind is light and uncertain (a calm or variable METAR, or models that disagree, under 8 kt) the direction is still the weighted model average, marked <b>≈</b> (about) as an estimate. All directions and headings in the app (winds, METAR, jump run, plane heading, landing pattern) are <b>magnetic</b>, corrected for the DZ&rsquo;s magnetic variation (shown under Model Agreement), and headings you type are read as magnetic. Tap <b>Hide</b> to collapse the table. If the winds can&rsquo;t be loaded (the weather service is busy or you&rsquo;re offline), a red banner over the map says so and retries automatically after about a minute; tap it to retry right away. On days when the app&rsquo;s server has used up its free weather-data allowance (it shares it with other apps), your device fetches the forecast itself and the time label shows <b>&#x1F4F1; fetched by this device</b>.</div></div></div>
             <div class="wc-section"><div class="wc-icon" style="color:var(--freefall)">&#x1F4A8;</div><div><div class="wc-title">Wind Widget</div><div class="wc-text">The <b>Freefall / Canopy / Surface</b> widget shows drift and wind at a glance. <b>Freefall</b> gives drift for a <b>freefly</b> skydive (45 s of freefall) and a <b>belly</b> skydive (60 s). Tap an item for live <b>wind particles</b> on the map. Press and drag anywhere on the widget to move it out of the way. Reopen the widget with the &#x1F4A8; button in the header.</div></div></div>
             <div class="wc-section"><div class="wc-icon" style="color:#fff">&#x270F;&#xFE0F;</div><div><div class="wc-title">Jump Run</div><div class="wc-text"><b>Draw</b> a jump run by dragging on the map, <b>Suggest</b> one (the heading starts into the <b>average wind from the ground to 6,000 ft</b>, so the run lines up with where canopies can fly, high openings included; free-fall drift still comes from the 4,000&ndash;14,000 ft winds, and the run is shifted sideways if needed so the landings stay centered; enter a heading and it finds the longest run that keeps every landing inside the green circle with a margin of 10% upwind, 15% crosswind and 45% on the downwind side; its Prior/Past and Offset are snapped to the nearest 0.1 mi so they&rsquo;re easy to call out), or <b>Define</b> one: enter heading, <b>Prior/Past</b> (distance from the DZ center along that heading) and <b>Offset</b> (N/S/E/W &mdash; pick the direction closest to perpendicular to the run), plus length. A box at the start (tap and drag it to move it out of the way) shows heading, prior/past, offset, estimated ground speed and recommended jumper separation (1,500 ft of ground distance between groups, converted to seconds). The shaded <b>orange box</b> beside the run is where jumpers open: its near edge is <b>40 s</b> of freefall drift, its far edge <b>65 s</b>, and the dashed line down the middle (52.5 s) is where the numbered jumper boxes land. <b>Replay</b> animates the exits and freefall drift; <b>Clear</b> removes it. Jump runs are not saved.</div></div></div>
             <div class="wc-section"><div class="wc-icon" style="color:var(--red)">&#x1F3AF;</div><div><div class="wc-title">Landing Pattern</div><div class="wc-text">Tap <b>Place Landing Spot</b> and tap the map. A <b>Landing Pattern</b> popup opens: choose final heading (into wind or custom), right or left hand, and your <b>checkpoint altitudes</b> for downwind, base and final (default 1,000 / 600 / 300 ft; saved on this device and synced to your account when you&rsquo;re signed in). Legs are wind-adjusted for your canopy. Drag the popup by its title bar to move it out of the way. Reopen it with the <b>&#x1F3AF; Landing Pattern</b> button or by tapping the landing spot.</div></div></div>
@@ -1464,6 +1464,46 @@ function loadFailed(reason){
     _loadRetry.timer = setTimeout(() => { clearLoadRetry(); load(); }, LOAD_RETRY_S * 1000);
 }
 
+// ── Phone fallback: Render apps share outbound IPs, and Open-Meteo counts its free allowance per IP, so on
+//    some days the server's is used up by other apps. /data's 503 then carries the free-API URLs
+//    (client_fetch); this device fetches them on its own allowance and /data/client does the wind math
+//    (used only for this device, never cached for others). Raw replies are kept 30 min so slider moves
+//    cost no new calls.
+const CLIENT_OM_TTL_MS = 30 * 60 * 1000;
+const _clientOm = new Map();   // url -> {t, json}
+async function clientOmGet(url){
+    if (!/^https:\/\/api\.open-meteo\.com\//.test(url)) return null;   // only the free Open-Meteo API
+    const now = Date.now();
+    for (const [k, v] of _clientOm) if (now - v.t > CLIENT_OM_TTL_MS) _clientOm.delete(k);
+    const c = _clientOm.get(url);
+    if (c) return c.json;
+    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 15000);
+    try {
+        const r = await fetch(url, { signal: ctl.signal, cache: "no-store" });
+        if (!r.ok) return null;
+        const j = await r.json();
+        _clientOm.set(url, { t: Date.now(), json: j });
+        return j;
+    } catch(e){ return null; } finally { clearTimeout(to); }
+}
+async function clientFetchForecast(plan, hour, icao){
+    const out = { models: {}, cloud: null }, jobs = [];
+    for (const [m, urls] of Object.entries(plan.models || {})) {
+        jobs.push(Promise.all(urls.map(clientOmGet)).then(parts => { if (parts.length && parts.every(p => p)) out.models[m] = parts; }));
+    }
+    if (plan.cloud) jobs.push(clientOmGet(plan.cloud).then(j => { out.cloud = j; }));
+    await Promise.all(jobs);
+    if (!Object.keys(out.models).length) return null;
+    try {
+        const r = await fetch("/data/client", { method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ lat, lon, hour: +hour, icao, models: out.models, cloud: out.cloud }) });
+        const d = await r.json();
+        if (!r.ok || d.error) { console.warn("Phone forecast fallback:", d.error); return null; }
+        d.client_fetched = true;
+        return d;
+    } catch(e){ return null; }
+}
+
 async function load(){
     clearLoadRetry();   // a new load (retry, DZ change, slider) replaces any pending retry
     document.getElementById("loader").classList.remove("hidden");
@@ -1474,7 +1514,12 @@ async function load(){
         const customIcao = customDzIcao[curDzName] || "";
         const icaoParam = customIcao ? `&icao=${encodeURIComponent(customIcao)}` : "";
         const r = await fetch(`/data?lat=${lat}&lon=${lon}&hour=${hour}${icaoParam}`);
-        const d = await r.json();
+        let d = await r.json();
+        if (d.client_fetch) {
+            // server couldn't get the forecast (shared free allowance used up): fetch it from this device
+            const d2 = await clientFetchForecast(d.client_fetch, hour, customIcao);
+            if (d2) d = d2;
+        }
         if (typeof d.declination === "number") magDecl = d.declination;
         if (d.error) {
             document.getElementById("loader").classList.add("hidden");
@@ -1602,7 +1647,7 @@ async function load(){
         updateWindSummary(d);
         if (landingSpot) drawPattern();
         if (jrStart && jrEnd) drawFreefallParallel();
-        if (d.time_label) document.getElementById("utcLabel").innerText = d.time_label;
+        if (d.time_label) document.getElementById("utcLabel").innerText = d.time_label + (d.client_fetched ? " · 📱 fetched by this device" : "");
         updateHandleSummary(d.canopy.speed, d.canopy.direction, document.getElementById("timeLabel").innerText);
         function arrow(dir, color='var(--text)'){
             const blowTo=(dir+180)%360;

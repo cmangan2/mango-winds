@@ -2,7 +2,7 @@
     pip install -r requirements-dev.txt && playwright install chromium
     python tests/e2e.py
 If the machine can't reach the Leaflet CDN, point LEAFLET_DIR at a folder containing leaflet.js and leaflet.css."""
-import json, os, subprocess, sys, time, urllib.parse, urllib.request
+import json, os, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
 from playwright.sync_api import sync_playwright
 
 PORT = 5099
@@ -252,6 +252,51 @@ def main():
             check("sign out", pa.evaluate("fetch('/auth/me').then(r=>r.json()).then(d=>d.user)") is None)
             check("no JS errors in account/alert flows", not errsA and not errsB, str(errsA + errsB))
             ctxA.close(); ctxB.close()
+
+            # 10. Phone fallback: the server can't get the forecast (Render's shared free Open-Meteo allowance used
+            #     up), so the page fetches Open-Meteo itself and /data/client does the math, for this device only
+            post = lambda path, body: urllib.request.urlopen(urllib.request.Request(URL + path, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"}))
+            ctx, pg, errs = new_page(b)
+            post("_test/server_forecast", {"fail": True})
+            try:
+                om_calls = []
+                def fake_om(r):
+                    q = urllib.parse.parse_qs(urllib.parse.urlparse(r.request.url).query); om_calls.append(r.request.url)
+                    from datetime import datetime, timezone, timedelta
+                    t0 = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+                    n = 24 * int(q["forecast_days"][0]); times = [(t0 + timedelta(hours=i)).strftime("%Y-%m-%dT%H:%M") for i in range(n)]
+                    hgt = {1000: 110, 975: 330, 950: 553, 925: 782, 850: 1496, 800: 1950, 750: 2450, 700: 3000, 650: 3550, 600: 4200, 500: 5500}
+                    def val(f):
+                        if f.startswith("windspeed"): return 14
+                        if f.startswith("winddirection"): return 250
+                        if f.startswith("geopotential_height"): return hgt[int(f.split("_")[-1][:-3])]
+                        if f.startswith(("temperature", "dewpoint")): return 8
+                        return 20000 if f == "visibility" else 40
+                    h = {"time": times, **{f: [val(f)] * n for f in q["hourly"][0].split(",")}}
+                    r.fulfill(json=({"latitude": float(q["latitude"][0]) + 0.01, "longitude": float(q["longitude"][0]), "elevation": 76, "hourly": h}),
+                              headers={"Access-Control-Allow-Origin": "*"})
+                pg.route("https://api.open-meteo.com/**", fake_om)
+                pg.evaluate("load()"); pg.wait_for_timeout(2500)
+                label = pg.inner_text("#utcLabel")
+                check("server out of forecasts: this device fetches Open-Meteo itself (17 calls)", len(om_calls) == 17 and "fetched by this device" in label, f"{len(om_calls)} calls {sorted(set(urllib.parse.parse_qs(urllib.parse.urlparse(u).query)['models'][0] for u in om_calls))}, {label!r}")
+                check("phone-fetched winds drawn (circle, no failure banner)", pg.evaluate("!!canopyCircleShifted && !document.getElementById('loadFailBanner')"))
+                n0 = len(om_calls); pg.evaluate("load()"); pg.wait_for_timeout(1500)
+                check("reload within 30 min reuses this device's copy (no new Open-Meteo calls)", len(om_calls) == n0, f"{len(om_calls) - n0} new")
+                try:
+                    st = urllib.request.urlopen(URL + "data?lat=41.9&lon=-71.5&hour=0").status
+                except urllib.error.HTTPError as e:
+                    st = e.code
+                check("phone-fetched forecast not shared: server still has none", st == 503)
+                bad = {"lat": 41.9, "lon": -71.5, "hour": 0, "models": {"gfs_seamless": [{"latitude": 41.9, "longitude": -71.5, "hourly": {"time": ["x"]}}]}}
+                try:
+                    st = post("data/client", bad).status
+                except urllib.error.HTTPError as e:
+                    st = e.code
+                check("malformed phone data rejected", st == 400)
+                check("no JS errors in phone fallback", not errs, str(errs))
+                ctx.close()
+            finally:
+                post("_test/server_forecast", {"fail": False})
 
             # 9. Service worker covers the whole app, and the takeoff-alert switch turns on AND off
             ctx = b.new_context(viewport={"width": 412, "height": 900})

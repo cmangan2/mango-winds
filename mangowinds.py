@@ -577,6 +577,198 @@ OM_BASE_MODEL = "gfs_seamless"
 # very first fetch of the UTC day was already "Daily API request limit exceeded" (7 fetches of ours all
 # day). Once that's seen, go straight to the paid key (OPENMETEO_API_KEY) for the rest of the UTC day.
 _om_free_exhausted_day = [None]
+# Without a working paid key, don't keep re-asking the free API after a "daily limit" reply: skip it for
+# OM_FREE_RETRY_S (the allowance is per IP and Render can send from another one, so try again now and then).
+# Meanwhile /data answers with a client_fetch plan and the user's phone fetches Open-Meteo itself.
+OM_FREE_RETRY_S = 1800
+_om_free_exhausted_ts = [0.0]
+# A paid key Open-Meteo calls invalid (400 "The supplied API key is invalid", Dec 17) is ignored this long
+# instead of costing a wasted request on every fetch.
+OM_BAD_KEY_PAUSE_S = 3600
+_om_paid_bad_until = [0.0]
+
+
+def _om_api_key():
+    """OPENMETEO_API_KEY, unless Open-Meteo rejected it within the last OM_BAD_KEY_PAUSE_S."""
+    import time as _t
+    k = os.environ.get("OPENMETEO_API_KEY")
+    return k if (k and _t.time() >= _om_paid_bad_until[0]) else None
+
+
+def _om_note_paid_failure(r):
+    """A paid reply rejecting the key itself: stop using the key for a while (logged once)."""
+    import time as _t
+    try:
+        if r is not None and r.status_code in (400, 401, 403) and "key" in (r.text or "").lower():
+            if _t.time() >= _om_paid_bad_until[0]:
+                print(f"Paid Open-Meteo key rejected ({r.status_code}): not using it for {OM_BAD_KEY_PAUSE_S // 60} min")
+            _om_paid_bad_until[0] = _t.time() + OM_BAD_KEY_PAUSE_S
+    except Exception:
+        pass
+
+
+def _om_note_daily_limit(r):
+    if r is not None and "Daily API request limit" in (r.text or ""):
+        import time as _t
+        _om_free_exhausted_day[0] = datetime.now(timezone.utc).date()
+        _om_free_exhausted_ts[0] = _t.time()
+
+
+def _om_free_out():
+    """True while the free API shouldn't be called: 429 backoff, or a daily-limit reply in the last 30 min."""
+    import time as _t
+    now = _t.time()
+    return now < _om_backoff_until[0] or now - _om_free_exhausted_ts[0] < OM_FREE_RETRY_S
+
+
+# ── What the forecast is built from: shared by the server fetch and the phone fallback (client_fetch plan) ──
+OM_FREE_BASE = "https://api.open-meteo.com/v1/forecast"
+# Wind fields — split into requests of ≤10 vars = 1.0 API call each
+OM_WIND_FIELDS = [
+    "windspeed_10m","winddirection_10m","windspeed_80m","winddirection_80m",
+    "windspeed_1000hPa","winddirection_1000hPa",
+    "windspeed_975hPa","winddirection_975hPa",
+    "windspeed_950hPa","winddirection_950hPa",
+]
+OM_WIND_FIELDS2 = [
+    "windspeed_925hPa","winddirection_925hPa",
+    "windspeed_850hPa","winddirection_850hPa",
+    "windspeed_700hPa","winddirection_700hPa",
+    "windspeed_600hPa","winddirection_600hPa",
+    "windspeed_500hPa","winddirection_500hPa",
+]
+OM_TEMP_FIELDS = [
+    "temperature_2m",
+    "temperature_1000hPa","temperature_975hPa",
+    "temperature_950hPa","temperature_925hPa",
+    "temperature_850hPa","temperature_700hPa",
+    "temperature_600hPa","temperature_500hPa",
+]
+OM_HEIGHT_FIELDS = [
+    "geopotential_height_1000hPa","geopotential_height_975hPa",
+    "geopotential_height_950hPa","geopotential_height_925hPa",
+    "geopotential_height_850hPa","geopotential_height_700hPa",
+    "geopotential_height_600hPa","geopotential_height_500hPa",
+]
+# Extra levels that fill the 850→700 hPa (5k→10k ft) and 700→600 hPa (10k→14.5k ft) gaps, where a
+# straight-line blend hid real wind layers. Only levels each model actually has (checked against
+# Open-Meteo); wind + height only (temps interpolate fine) so it's ≤9 vars = 1 extra call per model.
+OM_EXTRA_LEVELS = {"gfs_seamless": [800, 750, 650], "hrrr_conus": [800, 750, 650], "hrdps": [800, 750, 650],
+                   "icon_seamless": [800]}
+OM_CLOUD_FIELDS = "cloudcover_low,cloudcover_mid,cloudcover_high,cloudcover,precipitation_probability,visibility,dewpoint_2m,temperature_2m"
+# HRRR and NAM require the /v1/gfs endpoint. Without an explicit model it returns the GFS blend for all
+# three, which made HRRR/NAM duplicates of GFS: ask for each model by its own API name.
+OM_GFS_ENDPOINT_MODELS = {"hrrr_conus", "nam_conus", "gfs_seamless"}
+OM_API_MODEL_NAME = {"gfs_seamless": "gfs_global", "hrrr_conus": "gfs_hrrr", "nam_conus": "ncep_nam_conus", "hrdps": "gem_hrdps_continental"}
+
+
+def om_ensemble_models(hour_offset):
+    # Short range (0-18h) adds HRRR + HRDPS for current conditions; they don't reach further out
+    if hour_offset <= 18:
+        return ["gfs_seamless", "icon_seamless", "hrrr_conus", "hrdps", "ecmwf_ifs025"]
+    return ["gfs_seamless", "icon_seamless", "ecmwf_ifs025"]
+
+
+def om_model_endpoint(m, base_url=OM_FREE_BASE):
+    if m in OM_GFS_ENDPOINT_MODELS:
+        return base_url.replace("/v1/forecast", "/v1/gfs")
+    if m == "hrdps":   # Environment Canada HRDPS 2.5 km lives on the GEM endpoint
+        return base_url.replace("/v1/forecast", "/v1/gem")
+    return base_url
+
+
+def om_forecast_days(m):
+    # Days are counted from 00Z today, and the slider reaches now + 71 h, so long-range models need
+    # 4 days (3 ran out at 00Z the day after tomorrow, which is 8 PM EDT: hours past that failed).
+    # HRRR serves offsets ≤ 18 h, which can cross midnight UTC, so it needs 2.
+    return 2 if m in ("hrrr_conus", "nam_conus", "hrdps") else 4
+
+
+def om_field_groups(m):
+    # Winds from every model; temps + heights only from the base model (format_winds reads them from one
+    # model): base 5 calls, others 2-3.
+    base = m == OM_BASE_MODEL
+    groups = [OM_WIND_FIELDS, OM_WIND_FIELDS2] + ([OM_TEMP_FIELDS, OM_HEIGHT_FIELDS] if base else [])
+    extra = OM_EXTRA_LEVELS.get(m, [])
+    if extra:
+        kinds = ("windspeed", "winddirection", "geopotential_height") if base else ("windspeed", "winddirection")
+        groups.append([f"{k}_{l}hPa" for l in extra for k in kinds])
+    return groups
+
+
+def om_cloud_url(lat, lon):
+    return (f"https://api.open-meteo.com/v1/gfs?latitude={lat}&longitude={lon}&hourly={OM_CLOUD_FIELDS}"
+            f"&forecast_days=5&timezone=GMT&models=gfs_seamless")
+
+
+def om_client_plan(lat, lon, hour_offset):
+    """The free-API requests for this forecast, for the page to make itself (phone fallback): the
+    user's own IP has its own free allowance, unlike Render's shared outbound IPs."""
+    models = {}
+    for m in om_ensemble_models(hour_offset):
+        q = (f"?latitude={lat}&longitude={lon}&forecast_days={om_forecast_days(m)}&timezone=GMT"
+             f"&wind_speed_unit=kn&models={OM_API_MODEL_NAME.get(m, m)}")
+        models[m] = [f"{om_model_endpoint(m)}{q}&hourly={','.join(fg)}" for fg in om_field_groups(m)]
+    return {"models": models, "cloud": om_cloud_url(lat, lon)}
+
+
+_OM_CLIENT_FIELDS = set(OM_WIND_FIELDS + OM_WIND_FIELDS2 + OM_TEMP_FIELDS + OM_HEIGHT_FIELDS
+                        + [f"{k}_{l}hPa" for l in (800, 750, 650) for k in ("windspeed", "winddirection", "geopotential_height")]
+                        + OM_CLOUD_FIELDS.split(","))
+
+
+def _om_field_range(f):
+    if f.startswith("windspeed"): return (0, 400)
+    if f.startswith("winddirection"): return (0, 360)
+    if f.startswith("geopotential_height"): return (-1000, 30000)
+    if f.startswith("temperature") or f.startswith("dewpoint"): return (-100, 70)
+    if f == "visibility": return (0, 1e6)
+    return (0, 100)   # cloud cover %, precipitation probability %
+
+
+def clean_client_om(resp, lat, lon, now=None):
+    """One Open-Meteo JSON response posted by the page -> a clean copy (only fields we use, checked types and
+    ranges, lined up with 00Z today), or raises ValueError. Used only for that request, never cached."""
+    if not isinstance(resp, dict):
+        raise ValueError("response is not an object")
+    out = {}
+    for k in ("latitude", "longitude", "elevation"):
+        v = resp.get(k)
+        if v is not None:
+            if not isinstance(v, (int, float)) or isinstance(v, bool) or v != v:
+                raise ValueError(f"bad {k}")
+            out[k] = float(v)
+    if abs(out.get("latitude", lat) - lat) > 1 or abs(out.get("longitude", lon) - lon) > 1:
+        raise ValueError("forecast is for another location")
+    if "elevation" in out and not -500 <= out["elevation"] <= 9000:
+        raise ValueError("bad elevation")
+    h = resp.get("hourly")
+    if not isinstance(h, dict) or not isinstance(h.get("time"), list):
+        raise ValueError("no hourly data")
+    times = h["time"]
+    if not 1 <= len(times) <= 24 * 6 or not all(isinstance(t, str) and len(t) == 16 for t in times):
+        raise ValueError("bad time axis")
+    now = now or datetime.now(timezone.utc)
+    t0 = datetime.strptime(times[0], "%Y-%m-%dT%H:%M").replace(tzinfo=timezone.utc)
+    if t0.hour != 0 or not timedelta(days=-1) <= t0 - now.replace(hour=0, minute=0, second=0, microsecond=0) <= timedelta(0):
+        raise ValueError("forecast doesn't start at 00Z today")
+    hourly = {"time": list(times)}
+    for f, arr in h.items():
+        if f == "time":
+            continue
+        if f not in _OM_CLIENT_FIELDS:
+            continue   # ignore anything we don't use
+        if not isinstance(arr, list) or len(arr) != len(times):
+            raise ValueError(f"bad {f}")
+        lo, hi = _om_field_range(f)
+        for v in arr:
+            if v is None:
+                continue
+            if not isinstance(v, (int, float)) or isinstance(v, bool) or not lo <= v <= hi:
+                raise ValueError(f"bad value in {f}")
+        hourly[f] = list(arr)
+    out["hourly"] = hourly
+    return align_to_today(out, now)
 
 
 def _aligned_cache_entry(key, now):
@@ -643,61 +835,11 @@ def fetch_forecast(lat, lon, hour_offset=0):
 
     print(f"Fetching Open-Meteo ensemble for hour={hour_offset}")
     try:
-        api_key = os.environ.get("OPENMETEO_API_KEY")
-        base_url = "https://api.open-meteo.com/v1/forecast"  # always try free first
-        # Wind fields — split into two requests, each under 10 vars = 1.0 API call each
-        wind_fields = [
-            "windspeed_10m","winddirection_10m","windspeed_80m","winddirection_80m",
-            "windspeed_1000hPa","winddirection_1000hPa",
-            "windspeed_975hPa","winddirection_975hPa",
-            "windspeed_950hPa","winddirection_950hPa",
-        ]
-        wind_fields2 = [
-            "windspeed_925hPa","winddirection_925hPa",
-            "windspeed_850hPa","winddirection_850hPa",
-            "windspeed_700hPa","winddirection_700hPa",
-            "windspeed_600hPa","winddirection_600hPa",
-            "windspeed_500hPa","winddirection_500hPa",
-        ]
-        # Temp + height fields — split into two requests under 10 vars each
-        temp_fields = [
-            "temperature_2m",
-            "temperature_1000hPa","temperature_975hPa",
-            "temperature_950hPa","temperature_925hPa",
-            "temperature_850hPa","temperature_700hPa",
-            "temperature_600hPa","temperature_500hPa",
-        ]
-        height_fields = [
-            "geopotential_height_1000hPa","geopotential_height_975hPa",
-            "geopotential_height_950hPa","geopotential_height_925hPa",
-            "geopotential_height_850hPa","geopotential_height_700hPa",
-            "geopotential_height_600hPa","geopotential_height_500hPa",
-        ]
-        # Extra levels that fill the 850→700 hPa (5k→10k ft) and 700→600 hPa (10k→14.5k ft) gaps, where a
-        # straight-line blend hid real wind layers. Only levels each model actually has (checked against
-        # Open-Meteo); wind + height only (temps interpolate fine) so it's ≤9 vars = 1 extra call per model.
-        EXTRA_LEVELS = {"gfs_seamless": [800, 750, 650], "hrrr_conus": [800, 750, 650], "hrdps": [800, 750, 650],
-                        "icon_seamless": [800]}
-        # Cloud fields fetched separately from GFS only (not all 4 models)
-        cloud_fields_str = "cloudcover_low,cloudcover_mid,cloudcover_high,cloudcover,precipitation_probability,visibility,dewpoint_2m,temperature_2m"
-        # Short range (0-18h): GFS + ICON + HRRR + NAM — best resolution for current conditions
-        # Long range (19-72h): GFS + ICON + ECMWF — HRRR/NAM don't go that far out
-        if hour_offset <= 18:
-            ensemble_models = ["gfs_seamless", "icon_seamless", "hrrr_conus", "hrdps", "ecmwf_ifs025"]
-        else:
-            ensemble_models = ["gfs_seamless", "icon_seamless", "ecmwf_ifs025"]
-
-        # Model-to-endpoint mapping — HRRR and NAM require /v1/gfs endpoint
-        GFS_ENDPOINT_MODELS = {"hrrr_conus", "nam_conus", "gfs_seamless"}
-        # Without an explicit model the /v1/gfs endpoint returns the GFS blend for all three,
-        # which made HRRR/NAM duplicates of GFS. Ask for each model by its own API name.
-        API_MODEL_NAME = {"gfs_seamless": "gfs_global", "hrrr_conus": "gfs_hrrr", "nam_conus": "ncep_nam_conus", "hrdps": "gem_hrdps_continental"}
-        def model_endpoint(m):
-            if m in GFS_ENDPOINT_MODELS:
-                return base_url.replace("/v1/forecast", "/v1/gfs")
-            if m == "hrdps":   # Environment Canada HRDPS 2.5 km lives on the GEM endpoint
-                return base_url.replace("/v1/forecast", "/v1/gem")
-            return base_url
+        api_key = _om_api_key()   # None if unset or recently rejected as invalid
+        base_url = OM_FREE_BASE  # always try free first
+        ensemble_models = om_ensemble_models(hour_offset)
+        API_MODEL_NAME = OM_API_MODEL_NAME
+        model_endpoint = om_model_endpoint
 
         # /data reads hourly[now.hour + hour_offset], i.e. arrays must start at 00Z today. A cached response
         # only counts if it has that slot and the slot is the right UTC hour (a response cached before
@@ -717,8 +859,9 @@ def fetch_forecast(lat, lon, hour_offset=0):
                 print(f"Cache HIT {model}")
                 return model, cached_model["data"]
             import time as _t
-            if _t.time() < _om_backoff_until[0] and not api_key:
-                # rate-limited a moment ago (with a paid key the requests go to the paid API instead): don't call; use the last good data for this model if it fits
+            if _om_free_out() and not api_key:
+                # rate-limited a moment ago, or the shared free allowance is used up (with a paid key the requests
+                # go to the paid API instead): don't call; use the last good data for this model if it fits
                 if cached_model and covers(cached_model["data"]):
                     print(f"Open-Meteo backoff: serving stale {model}")
                     served_stale.append(model)
@@ -743,10 +886,7 @@ def fetch_forecast(lat, lon, hour_offset=0):
             # Days are counted from 00Z today, and the slider reaches now + 71 h, so long-range models need
             # 4 days (3 ran out at 00Z the day after tomorrow, which is 8 PM EDT: hours past that failed).
             # HRRR serves offsets ≤ 18 h, which can cross midnight UTC, so it needs 2.
-            if model in ("hrrr_conus", "nam_conus", "hrdps"):
-                fcast_days = 2
-            else:
-                fcast_days = 4
+            fcast_days = om_forecast_days(model)
             model_param = f"&models={API_MODEL_NAME.get(model, model)}"
             # No API key in base_params — free API by default
             base_params = (f"?latitude={lat}&longitude={lon}"
@@ -782,8 +922,7 @@ def fetch_forecast(lat, lon, hour_offset=0):
 
             def handle_429(r, fg):
                 if r.status_code == 429:
-                    if "Daily API request limit" in (r.text or ""):
-                        _om_free_exhausted_day[0] = datetime.now(timezone.utc).date()
+                    _om_note_daily_limit(r)
                     if api_key:
                         print(f"Free API rate limited for {model} — retrying with paid key")
                         try:
@@ -793,6 +932,7 @@ def fetch_forecast(lat, lon, hour_offset=0):
                             return None
                         if not r2.ok:
                             print(f"Paid Open-Meteo {model} {r2.status_code}: {r2.text[:200]}")
+                            _om_note_paid_failure(r2)
                         return r2
                     elif cached_model:
                         extended = now + OM_STALE_EXTEND
@@ -811,6 +951,8 @@ def fetch_forecast(lat, lon, hour_offset=0):
                 if not r.ok:
                     paid_tag = " (paid)" if "customer-api" in (getattr(r, "url", "") or "") else ""
                     print(f"Open-Meteo {model}{paid_tag} {r.status_code}: {r.text[:200]}")
+                    if paid_tag:
+                        _om_note_paid_failure(r)
                     if r.status_code == 429:
                         r2 = handle_429(r, fg)
                         if r2 and r2.ok:
@@ -825,12 +967,7 @@ def fetch_forecast(lat, lon, hour_offset=0):
             try:
                 # Each request ≤10 vars = 1.0 API call. Winds from every model; temps + heights only from the
                 # base model (format_winds reads them from one model): base 5 calls, others 2-3.
-                base = model == OM_BASE_MODEL
-                field_groups = [wind_fields, wind_fields2] + ([temp_fields, height_fields] if base else [])
-                extra = EXTRA_LEVELS.get(model, [])
-                if extra:
-                    kinds = ("windspeed", "winddirection", "geopotential_height") if base else ("windspeed", "winddirection")
-                    field_groups.append([f"{k}_{l}hPa" for l in extra for k in kinds])
+                field_groups = om_field_groups(model)
                 with ThreadPoolExecutor(max_workers=len(field_groups)) as gex:
                     responses = list(gex.map(fetch_group, field_groups))
                 if "429" in responses:
@@ -2379,28 +2516,26 @@ def fetch_cloud_data(lat, lon):
     if cached and cached["expires"] > now:
         return cached["data"]
     try:
-        api_key = os.environ.get("OPENMETEO_API_KEY")
-        base = "https://api.open-meteo.com/v1/gfs"  # free first
-        fields = "cloudcover_low,cloudcover_mid,cloudcover_high,cloudcover,precipitation_probability,visibility,dewpoint_2m,temperature_2m"
-        url = (f"{base}?latitude={lat}&longitude={lon}&hourly={fields}"
-               f"&forecast_days=5&timezone=GMT&models=gfs_seamless")
+        api_key = _om_api_key()
+        fields = OM_CLOUD_FIELDS
+        url = om_cloud_url(lat, lon)   # free first
         paid_url = (f"https://customer-api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&hourly={fields}"
                     f"&forecast_days=5&timezone=GMT&models=gfs_seamless&apikey={api_key}") if api_key else None
-        import time as _t
-        free_out = (_t.time() < _om_backoff_until[0]
-                    or _om_free_exhausted_day[0] == datetime.now(timezone.utc).date())
+        free_out = _om_free_out() or (paid_url and _om_free_exhausted_day[0] == datetime.now(timezone.utc).date())
         if free_out and not paid_url:
-            return cached["data"] if cached else None   # rate-limited a moment ago: stale or nothing, no call
+            return cached["data"] if cached else None   # rate-limited / allowance gone: stale or nothing, no call
         with _om_sem:
             r = requests.get(paid_url if free_out else url, timeout=10, headers={"User-Agent": "MangoWindHub/1.0 skydiving-wind-tool"})
         if r.status_code == 429 and not free_out:
-            if "Daily API request limit" in (r.text or ""):
-                _om_free_exhausted_day[0] = datetime.now(timezone.utc).date()
+            _om_note_daily_limit(r)
             if paid_url:
                 with _om_sem:
                     r = requests.get(paid_url, timeout=10, headers={"User-Agent": "MangoWindHub/1.0 skydiving-wind-tool"})
             else:
+                import time as _t
                 _om_backoff_until[0] = _t.time() + OM_BACKOFF_S
+        if not r.ok and "customer-api" in (getattr(r, "url", "") or ""):
+            _om_note_paid_failure(r)
         if not r.ok:
             print(f"Cloud fetch {r.status_code}{' (paid)' if (free_out or paid_url) else ''}: {r.text[:150]}")
         if r.ok:
@@ -2524,6 +2659,67 @@ def data():
         raw = f_raw.result()
         metar = f_metar.result() if f_metar else None
         cloud_raw = f_cloud.result()
+    return _data_response(raw, metar, cloud_raw, lat, lon, hour, hour_offset, icao, client_plan=True)
+
+
+# Phone fallback: when the server couldn't get the forecast (Render's shared IPs used up Open-Meteo's free
+# allowance), /data's 503 carries a client_fetch plan; the page fetches those free-API URLs itself and posts
+# the raw responses here. They're cleaned (clean_client_om) and used ONLY for this request: never cached or
+# served to anyone else, so nobody can feed made-up winds to other jumpers.
+CLIENT_OM_MAX_BYTES = 3 * 1024 * 1024
+
+
+@app.route("/data/client", methods=["POST"])
+def data_client():
+    if (request.content_length or 0) > CLIENT_OM_MAX_BYTES:
+        return jsonify({"error": "forecast data too large"}), 413
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        return jsonify({"error": "bad request"}), 400
+    try:
+        lat, lon = float(body.get("lat")), float(body.get("lon"))
+        hour_offset = int(body.get("hour", 0))
+        if not (-90 <= lat <= 90 and -180 <= lon <= 180 and 0 <= hour_offset <= 96):
+            raise ValueError("bad location or hour")
+        now = datetime.now(timezone.utc)
+        wanted = om_ensemble_models(hour_offset)
+        posted = body.get("models")
+        if not isinstance(posted, dict):
+            raise ValueError("no models")
+        models = {}
+        for m in wanted:   # fixed order, base model first: format_winds reads temps/heights from it
+            parts = posted.get(m)
+            if not isinstance(parts, list) or not parts or len(parts) > 6:
+                continue
+            merged = None
+            for part in parts:
+                c = clean_client_om(part, lat, lon, now)
+                if merged is None:
+                    merged = c
+                else:
+                    if c["hourly"]["time"] != merged["hourly"]["time"]:
+                        raise ValueError(f"{m}: time axes differ")
+                    merged["hourly"].update(c["hourly"])
+            models[m] = merged
+        if not models:
+            raise ValueError("no usable models")
+        cloud_raw = clean_client_om(body["cloud"], lat, lon, now) if isinstance(body.get("cloud"), dict) else None
+    except (ValueError, TypeError, KeyError) as e:
+        print(f"/data/client rejected: {e}")
+        return jsonify({"error": f"Phone forecast data rejected: {e}"}), 400
+    icao = (str(body.get("icao") or "").strip()[:8]) or None
+    if not icao:
+        for dz_vals in DROPZONES.values():
+            if len(dz_vals) > 2 and abs(dz_vals[0]-lat) < 0.01 and abs(dz_vals[1]-lon) < 0.01:
+                icao = dz_vals[2]
+                break
+    metar = fetch_metar(icao) if (icao and hour_offset == 0) else None
+    print(f"/data/client: forecast fetched by the page, {len(models)} models {list(models)}")
+    raw = {"source": "openmeteo_ensemble", "models": models}
+    return _data_response(raw, metar, cloud_raw, lat, lon, now.hour + hour_offset, hour_offset, icao, client_plan=False)
+
+
+def _data_response(raw, metar, cloud_raw, lat, lon, hour, hour_offset, icao, client_plan):
     fw_result = format_winds(raw, hour, lat, lon)
     if isinstance(fw_result, tuple) and len(fw_result) == 4:
         winds, canopy_confidence, freefall_confidence, winds_spread_out = fw_result
@@ -2570,7 +2766,11 @@ def data():
         today_calls = sum(_api_log.get(today_str, {}).values())
         if today_calls >= 9000:
             error_msg = "Daily weather data limit reached. Service will resume at midnight UTC. Sorry for the inconvenience!"
-        resp = jsonify({"error": error_msg})
+        body = {"error": error_msg}
+        if client_plan:
+            # the page can fetch the forecast itself (its own IP has its own free allowance): see /data/client
+            body["client_fetch"] = om_client_plan(lat, lon, hour_offset)
+        resp = jsonify(body)
         resp.headers["Cache-Control"] = "no-store"
         return resp, 503
 

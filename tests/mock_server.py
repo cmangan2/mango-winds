@@ -33,7 +33,8 @@ def mk(w10, w80, lv):
 A = mk((2, 330), (4, 326), {1000: (3, 328), 975: (4, 327), 950: (5, 329), 925: (9, 230)})
 B = mk((1, 256), (1, 259), {1000: (2, 249), 975: (2, 249), 950: (3, 247), 925: (9, 232)})
 C = mk((3, 214), (3, 216), {1000: (3, 214), 975: (3, 215), 950: (3, 217), 925: (9, 228)})
-m.fetch_forecast = lambda *a: {"source": "openmeteo_ensemble", "models": {"gfs_seamless": A, "hrrr_conus": B, "icon_seamless": C}}
+_server_forecast = {"fail": False}   # True: the server can't get a forecast (shared free allowance used up)
+m.fetch_forecast = lambda *a: None if _server_forecast["fail"] else {"source": "openmeteo_ensemble", "models": {"gfs_seamless": A, "hrrr_conus": B, "icon_seamless": C}}
 m.fetch_metar = lambda icao: None
 m.fetch_cloud_data = lambda *a, **k: None
 m.record_api_call = lambda *a, **k: None
@@ -52,6 +53,11 @@ m.push_send = _fake_push
 @m.app.route("/_test/sent")
 def _test_sent():
     return m.jsonify(_sent)
+
+@m.app.route("/_test/server_forecast", methods=["POST"])
+def _test_server_forecast():
+    _server_forecast["fail"] = bool(m.request.get_json().get("fail"))
+    return m.jsonify(_server_forecast)
 
 @m.app.route("/_test/airborne", methods=["POST"])
 def _test_airborne():

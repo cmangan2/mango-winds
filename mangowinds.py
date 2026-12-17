@@ -573,6 +573,10 @@ _om_backoff_until = [0.0]
 # Temperatures and geopotential heights are only read from one model (the first in the ensemble), so only
 # it fetches them: 16 calls per short-range refresh instead of 24 (long range 10 instead of 14).
 OM_BASE_MODEL = "gfs_seamless"
+# Open-Meteo counts the free allowance per IP address, and Render apps share outbound IPs: on Dec 17 the
+# very first fetch of the UTC day was already "Daily API request limit exceeded" (7 fetches of ours all
+# day). Once that's seen, go straight to the paid key (OPENMETEO_API_KEY) for the rest of the UTC day.
+_om_free_exhausted_day = [None]
 
 
 def _aligned_cache_entry(key, now):
@@ -713,8 +717,8 @@ def fetch_forecast(lat, lon, hour_offset=0):
                 print(f"Cache HIT {model}")
                 return model, cached_model["data"]
             import time as _t
-            if _t.time() < _om_backoff_until[0]:
-                # rate-limited a moment ago: don't call; use the last good data for this model if it fits
+            if _t.time() < _om_backoff_until[0] and not api_key:
+                # rate-limited a moment ago (with a paid key the requests go to the paid API instead): don't call; use the last good data for this model if it fits
                 if cached_model and covers(cached_model["data"]):
                     print(f"Open-Meteo backoff: serving stale {model}")
                     served_stale.append(model)
@@ -750,6 +754,8 @@ def fetch_forecast(lat, lon, hour_offset=0):
                           f"&wind_speed_unit=kn{model_param}")
 
             def fetch_url(fields_str, use_paid=False):
+                if not use_paid and api_key and _om_free_exhausted_day[0] == datetime.now(timezone.utc).date():
+                    use_paid = True   # free daily allowance already gone today: don't waste a round trip
                 if use_paid and api_key:
                     paid_url = "https://customer-api.open-meteo.com/v1/forecast"
                     paid_params = base_params.replace(base_url, paid_url) if base_url in base_params else base_params
@@ -776,9 +782,18 @@ def fetch_forecast(lat, lon, hour_offset=0):
 
             def handle_429(r, fg):
                 if r.status_code == 429:
+                    if "Daily API request limit" in (r.text or ""):
+                        _om_free_exhausted_day[0] = datetime.now(timezone.utc).date()
                     if api_key:
                         print(f"Free API rate limited for {model} — retrying with paid key")
-                        return fetch_url(",".join(fg), use_paid=True)
+                        try:
+                            r2 = fetch_url(",".join(fg), use_paid=True)
+                        except Exception as e:
+                            print(f"Paid Open-Meteo {model} error: {type(e).__name__}: {str(e)[:150]}")
+                            return None
+                        if not r2.ok:
+                            print(f"Paid Open-Meteo {model} {r2.status_code}: {r2.text[:200]}")
+                        return r2
                     elif cached_model:
                         extended = now + OM_STALE_EXTEND
                         _forecast_cache[model_key] = {"data": cached_model["data"], "expires": extended}
@@ -788,9 +803,14 @@ def fetch_forecast(lat, lon, hour_offset=0):
 
             def fetch_group(fg):
                 """One field group -> parsed JSON, "429" if rate limited with no paid fallback, None on error."""
-                r = fetch_url(",".join(fg))
+                try:
+                    r = fetch_url(",".join(fg))
+                except Exception as e:
+                    print(f"Open-Meteo {model} request error: {type(e).__name__}: {str(e)[:150]}")
+                    return None
                 if not r.ok:
-                    print(f"Open-Meteo {model} {r.status_code}: {r.text[:200]}")
+                    paid_tag = " (paid)" if "customer-api" in (getattr(r, "url", "") or "") else ""
+                    print(f"Open-Meteo {model}{paid_tag} {r.status_code}: {r.text[:200]}")
                     if r.status_code == 429:
                         r2 = handle_429(r, fg)
                         if r2 and r2.ok:
@@ -2364,14 +2384,25 @@ def fetch_cloud_data(lat, lon):
         fields = "cloudcover_low,cloudcover_mid,cloudcover_high,cloudcover,precipitation_probability,visibility,dewpoint_2m,temperature_2m"
         url = (f"{base}?latitude={lat}&longitude={lon}&hourly={fields}"
                f"&forecast_days=5&timezone=GMT&models=gfs_seamless")
-        # No key for free API
+        paid_url = (f"https://customer-api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&hourly={fields}"
+                    f"&forecast_days=5&timezone=GMT&models=gfs_seamless&apikey={api_key}") if api_key else None
         import time as _t
-        if _t.time() < _om_backoff_until[0]:
+        free_out = (_t.time() < _om_backoff_until[0]
+                    or _om_free_exhausted_day[0] == datetime.now(timezone.utc).date())
+        if free_out and not paid_url:
             return cached["data"] if cached else None   # rate-limited a moment ago: stale or nothing, no call
         with _om_sem:
-            r = requests.get(url, timeout=10, headers={"User-Agent": "MangoWindHub/1.0 skydiving-wind-tool"})
-        if r.status_code == 429:
-            _om_backoff_until[0] = _t.time() + OM_BACKOFF_S
+            r = requests.get(paid_url if free_out else url, timeout=10, headers={"User-Agent": "MangoWindHub/1.0 skydiving-wind-tool"})
+        if r.status_code == 429 and not free_out:
+            if "Daily API request limit" in (r.text or ""):
+                _om_free_exhausted_day[0] = datetime.now(timezone.utc).date()
+            if paid_url:
+                with _om_sem:
+                    r = requests.get(paid_url, timeout=10, headers={"User-Agent": "MangoWindHub/1.0 skydiving-wind-tool"})
+            else:
+                _om_backoff_until[0] = _t.time() + OM_BACKOFF_S
+        if not r.ok:
+            print(f"Cloud fetch {r.status_code}{' (paid)' if (free_out or paid_url) else ''}: {r.text[:150]}")
         if r.ok:
             data = r.json()
             _forecast_cache[cloud_key] = {"data": data, "expires": now + CACHE_TTL}

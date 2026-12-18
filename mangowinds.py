@@ -588,6 +588,12 @@ OM_BAD_KEY_PAUSE_S = 3600
 _om_paid_bad_until = [0.0]
 
 
+# A model that answers 400 "No data is available for this location" (HRDPS is Canada-only: Zephyrhills, Dec 18)
+# isn't asked again for that location for OM_NO_DATA_S: it cost 3 wasted calls on every refresh.
+OM_NO_DATA_S = 86400
+_om_no_data = {}   # (lat3, lon3, model) -> time.time() until which it's skipped
+
+
 def _om_api_key():
     """OPENMETEO_API_KEY, unless Open-Meteo rejected it within the last OM_BAD_KEY_PAUSE_S."""
     import time as _t
@@ -859,6 +865,8 @@ def fetch_forecast(lat, lon, hour_offset=0):
                 print(f"Cache HIT {model}")
                 return model, cached_model["data"]
             import time as _t
+            if _om_no_data.get((round(lat, 3), round(lon, 3), model), 0) > _t.time():
+                return model, None   # this model has no data here (e.g. HRDPS outside Canada/northern US)
             if _om_free_out() and not api_key:
                 # rate-limited a moment ago, or the shared free allowance is used up (with a paid key the requests
                 # go to the paid API instead): don't call; use the last good data for this model if it fits
@@ -945,8 +953,22 @@ def fetch_forecast(lat, lon, hour_offset=0):
                 """One field group -> parsed JSON, "429" if rate limited with no paid fallback, None on error."""
                 try:
                     r = fetch_url(",".join(fg))
+                    if r.status_code == 429 and "concurrent" in (r.text or "").lower():
+                        # Open-Meteo's momentary per-IP concurrency limit (Render's IPs are shared), not the
+                        # allowance: wait a moment and try once more before treating it as a rate limit.
+                        # (Dec 18: GFS lost this way, so Zephyrhills had no temperatures for hours.)
+                        import random, time as _t
+                        print(f"Open-Meteo {model}: too many concurrent requests, retrying once")
+                        _t.sleep(1.0 + random.random())
+                        r = fetch_url(",".join(fg))
                 except Exception as e:
                     print(f"Open-Meteo {model} request error: {type(e).__name__}: {str(e)[:150]}")
+                    return None
+                if r.status_code == 400 and "No data is available" in (r.text or ""):
+                    import time as _t
+                    if _om_no_data.get((round(lat, 3), round(lon, 3), model), 0) <= _t.time():
+                        print(f"Open-Meteo {model}: no data for this location, skipping it here for {OM_NO_DATA_S // 3600} h")
+                    _om_no_data[(round(lat, 3), round(lon, 3), model)] = _t.time() + OM_NO_DATA_S
                     return None
                 if not r.ok:
                     paid_tag = " (paid)" if "customer-api" in (getattr(r, "url", "") or "") else ""
@@ -1014,7 +1036,10 @@ def fetch_forecast(lat, lon, hour_offset=0):
         # Record is now done per-fetch inside fetch_url
         result = {"source": "openmeteo_ensemble", "models": model_data}
         # partly stale (rate limit): reuse only briefly so the next requests after the pause refetch
-        _forecast_cache[dz_key] = {"data": result, "expires": now + (OM_STALE_RESULT_TTL if served_stale else CACHE_TTL)}
+        # Without the base model there are no temperatures and only standard-atmosphere heights (it's the only
+        # model that fetches them): reuse briefly, so the next load retries it (the others come from their cache)
+        short = served_stale or OM_BASE_MODEL not in model_data
+        _forecast_cache[dz_key] = {"data": result, "expires": now + (OM_STALE_RESULT_TTL if short else CACHE_TTL)}
         if fetched_any:
             save_cache_to_disk()
         return result

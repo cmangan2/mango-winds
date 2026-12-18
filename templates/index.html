@@ -14,10 +14,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow+Condensed:wght@300;400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.3/dist/leaflet.css">
-<meta name="app-version" content="4.6.43">
+<meta name="app-version" content="4.6.44">
 <script>
 try {
-    const CURRENT_VERSION = "4.6.43";
+    const CURRENT_VERSION = "4.6.44";
     const cached = localStorage.getItem("mwh-version");
     if (cached && cached !== CURRENT_VERSION) {
         localStorage.setItem("mwh-version", CURRENT_VERSION);
@@ -1479,7 +1479,11 @@ async function clientOmGet(url){
     if (c) return c.json;
     const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 15000);
     try {
-        const r = await fetch(url, { signal: ctl.signal, cache: "no-store" });
+        let r = await fetch(url, { signal: ctl.signal, cache: "no-store" });
+        if (r.status === 429) {   // momentary "too many concurrent requests": one more try after a pause
+            await new Promise(res => setTimeout(res, 1000 + Math.random() * 1000));
+            r = await fetch(url, { signal: ctl.signal, cache: "no-store" });
+        }
         if (!r.ok) return null;
         const j = await r.json();
         _clientOm.set(url, { t: Date.now(), json: j });

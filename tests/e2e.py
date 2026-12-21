@@ -199,7 +199,8 @@ def main():
                 landingSpot = L.latLng(lat, lon); landingMarker = L.marker([lat, lon]).addTo(map);
                 jrStart = L.latLng(lat, lon); jumpRunLine = [L.polyline([[lat, lon], [lat+0.02, lon+0.02]]).addTo(map)]; })()""")
             n0 = pg.evaluate("document.querySelectorAll('.leaflet-overlay-pane path, .leaflet-marker-pane .leaflet-marker-icon').length")
-            pg.evaluate("clearScreen()"); pg.wait_for_timeout(200)
+            pg.evaluate("if (!panelOpen) togglePanel()"); pg.wait_for_timeout(300)
+            pg.click("#clearScreenBtn"); pg.wait_for_timeout(200)
             st = pg.evaluate("""[Object.keys(trackedPlanes).length, lastLoadLayers.length, freeDrawLayers.length, !!landingMarker, !!jumpRunLine,
                 document.querySelectorAll('.leaflet-overlay-pane path, .leaflet-marker-pane .leaflet-marker-icon').length, !!canopyCircleShifted && map.hasLayer(canopyCircleShifted)]""")
             check("🧹 clears planes, last loads, drawings, landing spot, jump run; circles stay", st[:5] == [0, 0, 0, False, False] and st[5] < n0 and st[6], f"{st} (layers before {n0})")

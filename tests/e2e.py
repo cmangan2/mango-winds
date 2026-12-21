@@ -182,6 +182,28 @@ def main():
                 delete trackedPlanes['N1TEST']; updateMultiPlaneInfoPanel(); return [a, b, c]; })()""")
             exp = pg.evaluate("[String(magDeg(45)).padStart(3,'0') + '°', String(magDeg(0)).padStart(3,'0') + '°']")
             check("plane row shows magnetic heading", exp[0] in row[0] and exp[1] in row[1] and "°" not in row[2], f"{row} expected {exp}")
+            # ■ Stop Tracking stops every plane in one tap (no popup); 🧹 clears everything added to the map
+            mk_planes = """(() => { ['N1AAA','N2BBB'].forEach(t => { trackedPlanes[t] = { color:'#00d4ff', trail:[], trailMeta:[], history:[],
+                marker: L.marker([lat, lon]).addTo(map), trailLine: L.polyline([[lat, lon], [lat+0.01, lon]]).addTo(map),
+                data:{ alt:9500, spd:105, hdg:45, vert:1200 } }; }); updateMultiPlaneInfoPanel(); })()"""
+            pg.evaluate(mk_planes)
+            st = pg.evaluate("[trackBtn.innerText, getComputedStyle(trackListBtn).display]")
+            check("tracking 2 planes: button reads Stop Tracking (2), ✈️ Planes shown", st[0].startswith("■ Stop Tracking (2)") and st[1] != "none", str(st))
+            pg.evaluate("if (!panelOpen) togglePanel()"); pg.wait_for_timeout(300)
+            pg.click("#trackBtn"); pg.wait_for_timeout(300)
+            st = pg.evaluate("[Object.keys(trackedPlanes).length, getComputedStyle(trackModal).display, trackBtn.innerText, getComputedStyle(trackListBtn).display]")
+            check("Stop Tracking stops all planes without a popup", st[0] == 0 and st[1] == "none" and "Track Plane" in st[2] and st[3] == "none", str(st))
+            pg.evaluate(mk_planes)
+            pg.evaluate("""(() => { lastLoadLayers.push({ trailLine: L.polyline([[lat, lon], [lat, lon+0.02]]).addTo(map) });
+                freeDrawLayers.push(L.polyline([[lat, lon], [lat-0.01, lon]]).addTo(map));
+                landingSpot = L.latLng(lat, lon); landingMarker = L.marker([lat, lon]).addTo(map);
+                jrStart = L.latLng(lat, lon); jumpRunLine = [L.polyline([[lat, lon], [lat+0.02, lon+0.02]]).addTo(map)]; })()""")
+            n0 = pg.evaluate("document.querySelectorAll('.leaflet-overlay-pane path, .leaflet-marker-pane .leaflet-marker-icon').length")
+            pg.evaluate("clearScreen()"); pg.wait_for_timeout(200)
+            st = pg.evaluate("""[Object.keys(trackedPlanes).length, lastLoadLayers.length, freeDrawLayers.length, !!landingMarker, !!jumpRunLine,
+                document.querySelectorAll('.leaflet-overlay-pane path, .leaflet-marker-pane .leaflet-marker-icon').length, !!canopyCircleShifted && map.hasLayer(canopyCircleShifted)]""")
+            check("🧹 clears planes, last loads, drawings, landing spot, jump run; circles stay", st[:5] == [0, 0, 0, False, False] and st[5] < n0 and st[6], f"{st} (layers before {n0})")
+
             # Magnetic directions: declination from /data (SNE ≈ 14° W), typed headings are magnetic, map math stays true
             decl = pg.evaluate("magDecl")
             check("declination loaded for the DZ (SNE ≈ -14)", -16 < decl < -12, str(decl))

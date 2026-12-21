@@ -14,10 +14,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow+Condensed:wght@300;400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.3/dist/leaflet.css">
-<meta name="app-version" content="4.6.45">
+<meta name="app-version" content="4.6.46">
 <script>
 try {
-    const CURRENT_VERSION = "4.6.45";
+    const CURRENT_VERSION = "4.6.46";
     const cached = localStorage.getItem("mwh-version");
     if (cached && cached !== CURRENT_VERSION) {
         localStorage.setItem("mwh-version", CURRENT_VERSION);
@@ -357,7 +357,7 @@ select:focus { border-color: var(--accent); }
             <div class="wc-section"><div class="wc-icon" style="color:var(--accent)">&#x2708;&#xFE0F;</div><div><div class="wc-title">Plane Tracker</div><div class="wc-text"><b>Track Plane</b> follows your DZ&rsquo;s aircraft live with a trail and label. While the page is open, planes that are flying are picked up <b>automatically</b>, but only planes that have been entered for this DZ before (enter a new tail number once to add it); tap <b>Stop</b> on one to keep it off. The Track Plane list shows every plane saved for the current DZ; tap the <b>✕</b> on a plane to remove it from that list (this doesn&rsquo;t stop tracking; use <b>Stop</b> for that). If a plane is off-screen, an <b>arrow</b> at the map edge points to it. If a plane&rsquo;s signal drops (often low on final, below receiver coverage), its row shows <b>no signal</b> with how long ago and its last altitude, and the plane fades; after 10 minutes without a signal tracking stops, and its next takeoff is still picked up automatically. Turn on <b>&#x1F514; Takeoff alerts</b> at the bottom of Track Plane to get a notification when any of this DZ&rsquo;s planes takes off, even with the app closed or in the background (on iPhone, add the app to your Home Screen first). Each alert says what time the plane took off, so a late one is easy to spot. Tap <b>ON</b> again to turn them off. While planes are tracked, <b>&#x25A0; Stop Tracking</b> stops all of them in one tap, and <b>&#x2708;&#xFE0F; Planes</b> next to it opens the plane list (add a plane, stop just one, takeoff alerts).</div></div></div>
             <div class="wc-section"><div class="wc-icon" style="color:var(--accent)">&#x1F464;</div><div><div class="wc-title">Account (optional)</div><div class="wc-text">Tap <b>&#x1F464;</b> and enter your email to get a 6-digit sign-in code. No password. Signed in, your <b>canopy settings</b> and <b>dropzone</b> sync to every device you sign in on. On iPhone, type the code into the app rather than tapping the email&rsquo;s link (the link signs in Safari, not the Home Screen app). Everything works without an account.</div></div></div>
             <div class="wc-section"><div class="wc-icon" style="color:#00d4ff">&#x1F501;</div><div><div class="wc-title">Last Load &amp; Fetch Plane Data</div><div class="wc-text"><b>Show Last Load</b> draws the most recent flight trail for the planes you choose. <b>Fetch Plane Data</b> pulls the latest flight for selected planes so it&rsquo;s ready to show. If a plane is <b>flying right now</b>, Fetch pulls the <b>load before</b> the one in the air. Trails come from ADS-B Exchange; the server also records every saved plane&rsquo;s flights from live ADS-B and uses that recording when the trail source has nothing (or is behind), so a load that just landed still shows up.</div></div></div>
-            <div class="wc-section"><div class="wc-icon" style="color:#a78bfa">&#x1F58A;&#xFE0F;</div><div><div class="wc-title">Free Draw</div><div class="wc-text">Sketch directly on the map for movement jumps, flocking or any freeform plan. Tap the button to start, again to finish, and once more to clear your drawings.</div></div></div>
+            <div class="wc-section"><div class="wc-icon" style="color:#a78bfa">&#x1F58A;&#xFE0F;</div><div><div class="wc-title">Free Draw</div><div class="wc-text">Sketch directly on the map for movement jumps, flocking or any freeform plan. Tap <b>&#x1F58A;&#xFE0F; Free Draw</b> to start: a toolbar at the top of the map lets you pick a <b>color</b> (purple, white, red, yellow, green, cyan, orange, black) and a <b>thickness</b> (thin, medium, thick), <b>&#x21B6; Undo</b> the last line or <b>&#x2715; Clear</b> them all. Tap <b>&#x2713; Done</b> (or the button again) to finish; your drawings stay, and tapping Free Draw again adds more. Your pen choice is remembered on this device. <b>&#x1F9F9;</b> in the header also clears them.</div></div></div>
             <div class="wc-section"><div class="wc-icon" style="color:var(--accent)">&#x23F1;</div><div><div class="wc-title">Forecast Offset</div><div class="wc-text">Slide <b>Forecast Offset</b> up to <b>72 hours</b> ahead. Winds, canopy circle and cloud forecast all follow the slider. The live METAR applies to the current hour only.</div></div></div>
             <div class="wc-section"><div class="wc-icon" style="color:var(--muted)">&#x2601;&#xFE0F;</div><div><div class="wc-title">Sky &amp; Weather</div><div class="wc-text">Tap <b>&#x2601;&#xFE0F;</b> for the live <b>METAR</b>, decoded into plain language (flight category, ceiling and cloud layers like &ldquo;Broken at 4,000 ft&rdquo;, visibility, wind/gusts, weather like &ldquo;Light rain showers&rdquo;, temp/dew point, altimeter, how old the report is) with warnings, plus an <b>hourly cloud forecast</b> for now and the next 4 hours: coverage %, estimated base and rain chance. Drag the box to move it.</div></div></div>
             <div class="wc-section"><div class="wc-icon" style="color:var(--muted)">&#x1F527;</div><div><div class="wc-title">Header Buttons</div><div class="wc-text"><b>&#x21BA;</b> clear cache and refresh &middot; <b>&#x1F9F9;</b> clear screen: removes plane tracking and trails, last loads, jump run, landing pattern, drawings and wind particles in one tap (the winds and circles stay) &middot; <b>&#x1F4CA;</b> stats: how many people have the app open right now, which DZs are active (plane in the air, just landed, or people using the app), visits and each DZ&rsquo;s last flight, in its local time &middot; <b>&#x1F4A8;</b> wind widget &middot; <b>&#x2601;&#xFE0F;</b> sky &amp; weather &middot; <b>?</b> this guide.</div></div></div>
@@ -696,7 +696,7 @@ select:focus { border-color: var(--accent); }
                 <button id="defineBtn" onclick="openDefineModal()">📐 Define Jump Run</button>
                 <button id="suggestBtn" onclick="openSuggestModal()">🧭 Suggested Jump Run</button>
                 <button id="patternBtn" onclick="onPatternBtn()" style="margin-top:6px;width:100%;padding:7px 10px;background:var(--card-bg);color:#ff4f4f;border:1px solid #ff4f4f;border-radius:6px;font-family:'Barlow Condensed',sans-serif;font-size:0.95rem;cursor:pointer;letter-spacing:0.06em;-webkit-tap-highlight-color:transparent">🎯 Place Landing Spot</button>
-                <button id="freeDrawBtn" onclick="freeDrawMode ? exitFreeDrawMode() : (freeDrawLayers.length ? clearFreeDrawings() : toggleFreeDrawMode())" style="margin-top:6px;width:100%;padding:7px 10px;background:var(--card-bg);color:#a78bfa;border:1px solid #a78bfa;border-radius:6px;font-family:'Barlow Condensed',sans-serif;font-size:0.95rem;cursor:pointer;letter-spacing:0.06em;-webkit-tap-highlight-color:transparent">🖊️ Free Draw</button>
+                <button id="freeDrawBtn" onclick="freeDrawMode ? exitFreeDrawMode() : toggleFreeDrawMode()" style="margin-top:6px;width:100%;padding:7px 10px;background:var(--card-bg);color:#a78bfa;border:1px solid #a78bfa;border-radius:6px;font-family:'Barlow Condensed',sans-serif;font-size:0.95rem;cursor:pointer;letter-spacing:0.06em;-webkit-tap-highlight-color:transparent">🖊️ Free Draw</button>
                 <div style="display:flex;gap:6px;margin-top:6px">
                 <button id="trackBtn" onclick="openTrackModal()" style="flex:1;min-width:0;padding:7px 10px;background:var(--card-bg);color:#00d4ff;border:1px solid #00d4ff;border-radius:6px;font-family:'Barlow Condensed',sans-serif;font-size:0.95rem;cursor:pointer;letter-spacing:0.06em;-webkit-tap-highlight-color:transparent">✈️ Track Plane</button>
                 <button id="trackListBtn" onclick="openTrackModal()" title="Planes, add a plane, takeoff alerts" style="display:none;flex-shrink:0;padding:7px 10px;background:var(--card-bg);color:#00d4ff;border:1px solid #00d4ff;border-radius:6px;font-family:'Barlow Condensed',sans-serif;font-size:0.95rem;cursor:pointer;letter-spacing:0.06em;-webkit-tap-highlight-color:transparent">✈️ Planes</button>
@@ -1333,6 +1333,45 @@ function onTouchEnd(e){
 }
 
 // ── FREE DRAW ──
+// Pen options: a toolbar over the map while drawing (colors, thickness, undo, clear). The choice is saved on the device.
+const FD_COLORS = [["#a78bfa","Purple"],["#ffffff","White"],["#ff4f4f","Red"],["#ffd23f","Yellow"],["#39ff89","Green"],["#00d4ff","Cyan"],["#ff8c1a","Orange"],["#111111","Black"]];
+const FD_WEIGHTS = [[2,"Thin"],[4,"Medium"],[8,"Thick"]];
+const FD_SAVE_KEY = "mwh-draw-style";
+let fdStyle = { color: "#a78bfa", weight: 4 };
+try { const o = JSON.parse(localStorage.getItem(FD_SAVE_KEY) || "null");
+      if (o && FD_COLORS.some(c => c[0] === o.color) && FD_WEIGHTS.some(w => w[0] === o.weight)) fdStyle = { color: o.color, weight: o.weight }; } catch(e){}
+function fdSetStyle(k, v){
+    fdStyle[k] = v;
+    try { localStorage.setItem(FD_SAVE_KEY, JSON.stringify(fdStyle)); } catch(e){}
+    fdPaintToolbar();
+}
+function fdUndo(){
+    const l = freeDrawLayers.pop(); if (l) l.remove();
+    fdPaintToolbar();
+}
+function fdPaintToolbar(){
+    const bar = document.getElementById("drawToolbar"); if (!bar) return;
+    const sw = FD_COLORS.map(([c, n]) => `<button class="fd-sw" data-color="${c}" title="${n}" onclick="fdSetStyle('color','${c}')" style="width:26px;height:26px;border-radius:50%;background:${c};cursor:pointer;padding:0;flex-shrink:0;border:${fdStyle.color === c ? "3px solid #fff;box-shadow:0 0 0 2px #a78bfa" : "1px solid rgba(255,255,255,0.35)"}"></button>`).join("");
+    const wt = FD_WEIGHTS.map(([w, n]) => `<button class="fd-wt" data-weight="${w}" title="${n}" onclick="fdSetStyle('weight',${w})" style="width:34px;height:28px;border-radius:6px;cursor:pointer;padding:0;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:${fdStyle.weight === w ? "rgba(167,139,250,0.25)" : "none"};border:1px solid ${fdStyle.weight === w ? "#a78bfa" : "var(--border)"}"><span style="display:block;width:20px;height:${w}px;border-radius:${w}px;background:${fdStyle.color === "#111111" ? "#888" : fdStyle.color}"></span></button>`).join("");
+    const btn = "background:none;border:1px solid var(--border);color:var(--text);border-radius:6px;padding:4px 8px;font-family:'Barlow Condensed',sans-serif;font-size:0.85rem;cursor:pointer;flex-shrink:0";
+    bar.innerHTML = `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center">${sw}</div>
+        <div style="display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:6px">${wt}
+        <button onclick="fdUndo()" ${freeDrawLayers.length ? "" : "disabled"} style="${btn};${freeDrawLayers.length ? "" : "opacity:0.4"}">↶ Undo</button>
+        <button onclick="clearFreeDrawings(true)" style="${btn};color:var(--red);border-color:var(--red)">✕ Clear</button>
+        <button onclick="exitFreeDrawMode()" style="${btn};color:#070b10;background:#a78bfa;border-color:#a78bfa">✓ Done</button></div>`;
+}
+function fdShowToolbar(show){
+    let bar = document.getElementById("drawToolbar");
+    if (!show){ if (bar) bar.remove(); return; }
+    if (!bar){
+        bar = document.createElement("div"); bar.id = "drawToolbar";
+        bar.style.cssText = "position:fixed;top:12px;left:max(54px, 50vw - 170px);width:max-content;max-width:calc(100vw - 66px);box-sizing:border-box;z-index:8500;background:rgba(13,21,32,0.96);border:1px solid #a78bfa;border-radius:12px;padding:8px 10px;box-shadow:0 6px 24px rgba(0,0,0,0.5)";
+        ["mousedown","touchstart","click","dblclick"].forEach(ev => bar.addEventListener(ev, e => e.stopPropagation()));
+        document.body.appendChild(bar);
+    }
+    fdPaintToolbar();
+}
+
 function toggleFreeDrawMode(){
     freeDrawMode = true;
     const btn = document.getElementById('freeDrawBtn');
@@ -1344,6 +1383,7 @@ function toggleFreeDrawMode(){
     btn.style.background = '#a78bfa';
     btn.style.color = '#070b10';
     btn.textContent = '🖊️ Stop Drawing';
+    fdShowToolbar(true);
 }
 
 function exitFreeDrawMode(){
@@ -1355,14 +1395,15 @@ function exitFreeDrawMode(){
     if (btn){
         btn.style.background = 'var(--card-bg)';
         btn.style.color = '#a78bfa';
-        btn.textContent = freeDrawLayers.length ? '✕ Clear Drawing' : '🖊️ Free Draw';
+        btn.textContent = '🖊️ Free Draw';   // tap again to add more; Undo/Clear are on the toolbar (and 🧹 clears everything)
     }
+    fdShowToolbar(false);
 }
 
 function fdStart(ll){
     freeDrawing = true;
     freeDrawPoints = [[ll.lat, ll.lng]];
-    freeDrawLayer = L.polyline(freeDrawPoints, { color:'#a78bfa', weight:3, opacity:0.9 }).addTo(map);
+    freeDrawLayer = L.polyline(freeDrawPoints, { color: fdStyle.color, weight: fdStyle.weight, opacity:0.9, lineCap:'round', lineJoin:'round' }).addTo(map);
 }
 
 function fdMove(ll){
@@ -1378,6 +1419,7 @@ function fdEnd(){
         freeDrawLayers.push(freeDrawLayer);
         freeDrawLayer = null;
         freeDrawPoints = [];
+        fdPaintToolbar();
         // Update button to show clear option when not in active draw mode
         // Stay in draw mode — user can keep drawing
     } else {
@@ -1386,12 +1428,13 @@ function fdEnd(){
     }
 }
 
-function clearFreeDrawings(){
+function clearFreeDrawings(keepDrawing){
     freeDrawLayers.forEach(function(l){ l.remove(); });
     freeDrawLayers = [];
     if (freeDrawLayer){ freeDrawLayer.remove(); freeDrawLayer = null; }
     freeDrawPoints = [];
     freeDrawing = false;
+    if (keepDrawing && freeDrawMode){ fdPaintToolbar(); return; }   // toolbar ✕ Clear: keep drawing
     if (freeDrawMode) exitFreeDrawMode();
     const btn = document.getElementById('freeDrawBtn');
     if (btn){

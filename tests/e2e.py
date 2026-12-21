@@ -234,6 +234,28 @@ def main():
             check("phone: drag doesn't open the detail popup", pg.evaluate("canopyBlock.style.display") == "none")
             pg.evaluate(swipe, [0, 0])
             check("phone: tap opens the detail popup", pg.evaluate("canopyBlock.style.display") != "none")
+            # Free Draw pen options: color + thickness from the toolbar, undo, remembered on the device, drawing again adds more
+            pg.evaluate("canopyBlock.style.display='none'; toggleFreeDrawMode()"); pg.wait_for_timeout(200)
+            check("phone: draw toolbar shows 8 colors and 3 thicknesses", pg.evaluate("[document.querySelectorAll('#drawToolbar .fd-sw').length, document.querySelectorAll('#drawToolbar .fd-wt').length]") == [8, 3])
+            pg.tap('#drawToolbar .fd-sw[data-color="#ff4f4f"]'); pg.tap('#drawToolbar .fd-wt[data-weight="8"]')
+            stroke = """([y0]) => { const t = map.getContainer(), r = t.getBoundingClientRect(), x = r.left + r.width/2, y = r.top + y0;
+                const fire = (type, cx, cy) => { const k = new Touch({identifier: 2, target: t, clientX: cx, clientY: cy});
+                    t.dispatchEvent(new TouchEvent(type, {bubbles: true, cancelable: true, touches: type == 'touchend' ? [] : [k], changedTouches: [k]})); };
+                fire('touchstart', x, y); for (let i = 1; i <= 8; i++) fire('touchmove', x + i*10, y + i*4); fire('touchend', x + 80, y + 32); }"""
+            pg.evaluate(stroke, [200]); pg.evaluate(stroke, [260])
+            st = pg.evaluate("freeDrawLayers.map(l => [l.options.color, l.options.weight])")
+            check("phone: lines drawn in the picked color and thickness", st == [["#ff4f4f", 8], ["#ff4f4f", 8]], str(st))
+            pg.tap('#drawToolbar button:has-text("Undo")')
+            check("phone: undo removes the last line", pg.evaluate("freeDrawLayers.length") == 1)
+            pg.tap('#drawToolbar button:has-text("Done")')
+            check("phone: Done hides the toolbar, drawing stays", pg.evaluate("[!!document.getElementById('drawToolbar'), freeDrawLayers.length, freeDrawMode]") == [False, 1, False])
+            pg.reload(); pg.wait_for_timeout(2500); pg.evaluate("closeWelcome()")
+            check("phone: pen choice remembered after reload", pg.evaluate("[fdStyle.color, fdStyle.weight]") == ["#ff4f4f", 8])
+            pg.evaluate("toggleFreeDrawMode()"); pg.evaluate(stroke, [200]); pg.evaluate("toggleFreeDrawMode()"); pg.evaluate(stroke, [300])
+            check("phone: Free Draw again adds to the drawing", pg.evaluate("freeDrawLayers.length") == 2)
+            pg.evaluate("clearFreeDrawings(true)")
+            check("phone: toolbar Clear removes all and keeps drawing", pg.evaluate("[freeDrawLayers.length, freeDrawMode, !!document.getElementById('drawToolbar')]") == [0, True, True])
+            check("phone: no JS errors while drawing", not errs, str(errs))
             ctx.close()
 
             # 7. Accounts: email code sign-in, first sign-in uploads this device's canopy settings, a second device gets them

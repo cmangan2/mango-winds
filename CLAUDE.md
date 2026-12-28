@@ -9,7 +9,9 @@ Chris likes direct numerical answers, scenario tables and frank recommendations.
 - `templates/index.html` — whole frontend (HTML, CSS, JS in one file). Almost every feature change is here.
 - `static/sw.js` — service worker (cache name carries the version). Served at **`/sw.js`** (Flask route, `Service-Worker-Allowed: /`) and registered with scope `/`: from `/static/sw.js` it only covered /static/, never controlled the page, and `navigator.serviceWorker.ready` never resolved, which hung the takeoff-alert switch. The page unregisters any non-root registration. The worker only handles same-origin GETs of `/` and `/static/*`; everything else goes straight to the network. `static/manifest.json`, icons.
 - `burble_dropzones.json` — fourway.org's list of Burble manifest boards (name + `dz_id`, `version`), committed (`.gitignore` exception), plus `overrides` {our DZ name: dz_id or null}. Refresh by re-downloading https://www.fourway.org/dzlist.html (its server omits the Sectigo intermediate cert: verify with the intermediate taken from another site's chain, e.g. gitlab.com, never with verification off).
-- `dz_websites.json` — {our DZ name: official home page or null}, committed (`.gitignore` exception); `load_dz_websites()` keeps only http(s) URLs, `/` passes `websites`, `#websiteBtn` (🌐 DZ Website, blue, under Burble) is shown by `updateBurbleBtn()`. Add new DZs here by hand (Marshall DZ has none, by Chris; Vermont Skydiving Adventures uses its Facebook page).
+- `dz_websites.json` — {our DZ name: official home page or null}, committed (`.gitignore` exception); `load_dz_websites()` keeps only http(s) URLs, `/` passes `websites`, `#websiteBtn` (🌐 DZ Website, blue, under Burble) is shown by `updateBurbleBtn()`. New DZs get filled in by the new-dropzone workflow below; edit by hand to correct (Marshall DZ has none, by Chris; Vermont Skydiving Adventures uses its Facebook page).
+- `dzinfo.py` — Burble matcher (`burble_match_in`), `load_burble`, `load_dz_websites`, `parse_dz_line`; stdlib only, shared by the app and `tools/dz_enrich.py`.
+- `.github/workflows/new-dropzone.yml` + `tools/dz_enrich.py` — new-DZ lookup (Chris's call: run when a DZ is added, i.e. when Discord fires). A push to main that changes `Dropzone list.txt` (the web form / admin edits) runs it; DZs with no `dz_websites.json` key (`pending`) go to Claude (claude-code-action, secret `CLAUDE_CODE_OAUTH_TOKEN` or `ANTHROPIC_API_KEY`), which may only run WebSearch/WebFetch and `dz_enrich.py set-website/set-burble` (validated; names come from a public form, so it gets no Edit/git). The next step commits only those two JSON files as github-actions[bot] (no version bump: data only) and Render redeploys. null website = checked, none found.
 - `Dropzone list.txt` — DZ list. Runtime data files (`*.json`, user/pending dropzones) are git-ignored.
 - `tests/` — `mock_server.py` (app with canned forecast, no network for weather) and `e2e.py` (Playwright smoke tests).
 
@@ -29,7 +31,7 @@ Accounts + takeoff alerts env: `DATABASE_URL` (Supabase Postgres, use the **pool
 2. Merge `main` into `dev` and push `dev` (so the dev site tracks it).
 3. **Bump the app version with every change that gets pushed** — three places must match:
    `<meta name="app-version">` and `const CURRENT_VERSION` in `templates/index.html`, and `CACHE_NAME = "mwh-v<ver>"` in `static/sw.js`. Currently 4.6.x; patch bump per change.
-4. If a push is rejected, the web-form dropzone commits landed on `main`: `git fetch` then `git rebase origin/main` and push again.
+4. If a push is rejected, the web-form dropzone commits (or the new-dropzone workflow's data commits) landed on `main`: `git fetch` then `git rebase origin/main` and push again.
 5. Update the Quick Start (welcome modal "wc-section" blocks in index.html) whenever behavior changes.
 6. Commit message trailer / PR text: follow the attribution lines the session gives.
 

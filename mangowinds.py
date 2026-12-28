@@ -368,20 +368,7 @@ load_cache_from_disk()
 # 🪂 DROPZONES
 # =====================================================
 
-def parse_dz_line(line):
-    """Parse a single dropzone line. Returns (name, lat, lon, icao) or None."""
-    line = line.strip()
-    if ":" not in line:
-        return None
-    name, rest = line.split(":", 1)
-    parts = [p.strip() for p in rest.split(",")]
-    try:
-        lat = float(parts[0])
-        lon = float(parts[1])
-        icao = parts[2].strip() if len(parts) > 2 else None
-        return (name.strip(), lat, lon, icao)
-    except (ValueError, IndexError):
-        return None
+from dzinfo import parse_dz_line   # shared with tools/dz_enrich.py
 
 def haversine_miles(lat1, lon1, lat2, lon2):
     """Distance in miles between two lat/lon points."""
@@ -425,74 +412,15 @@ def load_dropzones(path="Dropzone list.txt"):
 DROPZONES = load_dropzones()
 
 
-# ── Burble manifest boards ──
-# burble_dropzones.json: fourway.org's list of every Burble DZ (name + dz_id). A DZ of ours gets a Burble Manifest
-# button when burble_match() finds exactly one entry for it. Matching is strict on purpose: location can't be used
-# (the list has no locations; Burble's "Skydive Orange" is in Virginia, not Jumptown's Orange, MA) and loose fuzzy
-# scores pair look-alikes ("Skydive Deland" ~ "Skydive Zeeland" 0.9). "overrides" in the file pins the rest.
-BURBLE_FILE = os.environ.get("BURBLE_FILE", os.path.join(os.path.dirname(os.path.abspath(__file__)), "burble_dropzones.json"))
-BURBLE_URL = "https://dzm.burblesoft.com/jumper_manifest_public?dz_id={}"
-_BURBLE_GENERIC = {"skydive", "skydiving", "skydivers", "parachute", "parachuting", "parachutisme", "the", "center", "centre",
-                   "club", "dz", "inc", "llc", "ltd", "of", "at"}
-
-
-def _burble_norm(s):
-    import unicodedata
-    s = unicodedata.normalize("NFKD", s or "").encode("ascii", "ignore").decode().lower().replace("&", " and ")
-    words = re.sub(r"[^a-z0-9]+", " ", s).split()
-    while words and words[-1] in ("inc", "llc", "ltd"):
-        words.pop()
-    return words
-
-
-def load_burble(path=BURBLE_FILE):
-    try:
-        with open(path, encoding="utf-8") as f:
-            d = json.load(f)
-        entries = [(e["name"], int(e["dz_id"])) for e in d.get("dropzones", []) if e.get("name") and str(e.get("dz_id", "")).isdigit()]
-        overrides = {k: (int(v) if v is not None else None) for k, v in (d.get("overrides") or {}).items()}
-        print(f"Burble: {len(entries)} dropzones (list {d.get('version')}), {len(overrides)} overrides")
-        return [(" ".join(_burble_norm(n)), frozenset(w for w in _burble_norm(n) if w not in _BURBLE_GENERIC), i) for n, i in entries], overrides
-    except Exception as e:
-        print(f"Burble list not loaded: {e}")
-        return [], {}
-
+# ── Burble manifest boards + DZ websites ── (matching lives in dzinfo.py, shared with tools/dz_enrich.py)
+from dzinfo import BURBLE_URL, load_burble, burble_match_in, load_dz_websites
 
 _BURBLE, _BURBLE_OVERRIDES = load_burble()
 
 
 def burble_match(dz_name):
     """Burble dz_id for one of our DZ names ('Skydive City (Zephyrhills, FL)'), or None."""
-    if dz_name in _BURBLE_OVERRIDES:
-        return _BURBLE_OVERRIDES[dz_name]
-    base, _, rest = dz_name.partition(" (")
-    city = rest.split(",")[0] if rest else ""
-    full = " ".join(_burble_norm(base))
-    with_city = " ".join(_burble_norm(base + " " + city)) if city else None
-    core = frozenset(w for w in _burble_norm(base) if w not in _BURBLE_GENERIC)
-    for test in (lambda n, c: n == full,                        # same name
-                 lambda n, c: with_city is not None and n == with_city,   # "Skydive City Zephyrhills"
-                 lambda n, c: bool(core) and c == core):        # same distinctive words ("Skydive Toronto Inc")
-        hits = {i for n, c, i in _BURBLE if test(n, c)}
-        if len(hits) == 1:
-            return hits.pop()
-        if len(hits) > 1:
-            return None   # ambiguous: no button rather than the wrong board
-    return None
-
-
-WEBSITES_FILE = os.environ.get("WEBSITES_FILE", os.path.join(os.path.dirname(os.path.abspath(__file__)), "dz_websites.json"))
-
-
-def load_dz_websites(path=WEBSITES_FILE):
-    """{our DZ name: home page URL} from dz_websites.json; only http(s) URLs are kept."""
-    try:
-        with open(path, encoding="utf-8") as f:
-            raw = (json.load(f) or {}).get("websites") or {}
-    except Exception as e:
-        print(f"DZ websites: not loaded ({e})")
-        return {}
-    return {k: v for k, v in raw.items() if isinstance(v, str) and re.match(r"^https?://[^\s\"'<>]+$", v)}
+    return burble_match_in(dz_name, _BURBLE, _BURBLE_OVERRIDES)
 
 
 DZ_WEBSITES = load_dz_websites()

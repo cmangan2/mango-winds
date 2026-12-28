@@ -102,6 +102,19 @@ def main():
             check("search: part of a name + state", search("skydive ri") == ["Boston Skydive Center (Smithfield, RI)"], str(search("skydive ri")))
             pg.fill(f"{box} input", "elsinore"); pg.press(f"{box} input", "Enter"); pg.wait_for_timeout(600)
             check("Enter on a single match switches to it", pg.evaluate("document.getElementById('dz').value") == "Skydive Elsinore (Elsinore, CA)")
+            burble = "[getComputedStyle(burbleBtn).display, burbleBtn.getAttribute('href')]"
+            check("Burble Manifest button links the DZ's board", pg.evaluate(burble) == ["block", "https://dzm.burblesoft.com/jumper_manifest_public?dz_id=189"], str(pg.evaluate(burble)))
+            ctx.route("https://dzm.burblesoft.com/**", lambda r: r.fulfill(body="<title>Burble stub</title>", content_type="text/html"))
+            pg.evaluate("if (!panelOpen) togglePanel()"); pg.wait_for_timeout(300)
+            app_url = pg.url
+            with ctx.expect_page() as newtab:
+                pg.click("#burbleBtn")
+            bt = newtab.value; bt.wait_for_load_state()
+            check("Burble opens in a new tab; the app stays open where it was", "dz_id=189" in bt.url and pg.url == app_url and not pg.is_closed(), f"{bt.url} / {pg.url}")
+            bt.close()
+            pg.select_option("#dz", "Skydive Pepperell (Pepperell, MA)"); pg.wait_for_timeout(600)
+            check("no Burble button for a DZ not on Burble", pg.evaluate(burble) == ["none", None], str(pg.evaluate(burble)))
+            pg.select_option("#dz", "Skydive Elsinore (Elsinore, CA)"); pg.wait_for_timeout(600)
             # Favorites: star the current DZ -> listed first in the dropdown and in search; survives reload
             pg.click("#dzFavBtn"); pg.wait_for_timeout(300)
             first_group = "(() => { const g = document.querySelector('#dz optgroup'); return [g.label, Array.from(g.children).map(o => o.value)]; })()"

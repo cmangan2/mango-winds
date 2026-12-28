@@ -2891,6 +2891,7 @@ def _data_response(raw, metar, cloud_raw, lat, lon, hour, hour_offset, icao, cli
                 "gust":      metar.get("gust"),
                 "gust_source": "metar",
                 "model_gust": winds[0].get("gust"),
+                "gust_models": winds[0].get("gust_models"),
             }
             print(f"SFC: using METAR {icao} {metar['wspd']}kt/{metar['wdir']}°{' G' + str(metar.get('gust')) if metar.get('gust') else ''} temp={metar.get('temp')}°C")
         else:

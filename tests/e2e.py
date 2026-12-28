@@ -201,15 +201,20 @@ def main():
             post_json("_test/metar", {"wspd": 9, "gust": 22})
             pg.evaluate("load()"); pg.wait_for_timeout(1500)
             t = pg.evaluate(sfc_txt)
-            check("wind widget: METAR gust under the surface wind", t.startswith("9.0 kt") and "G22 kt" in t and "≈" not in t, t)
+            check("wind widget: METAR gust under the surface wind", t.startswith("9.0 kt") and "G22 kt" in t and "≈G18 kt" in t, t)
             post_json("_test/metar", {"wspd": 9, "gust": None})
             pg.evaluate("load()"); pg.wait_for_timeout(1500)
             t = pg.evaluate(sfc_txt)
-            check("wind widget: METAR without gusts says no gusts", "no gusts" in t, t)
+            check("wind widget: METAR without gusts says no gusts, forecast gust still shown", "no gusts" in t and "≈G18 kt" in t, t)
             post_json("_test/metar", {"off": True})
             pg.evaluate("load()"); pg.wait_for_timeout(1500)
             t = pg.evaluate(sfc_txt)
             check("wind widget: no station -> forecast gust marked ≈G", "≈G18 kt" in t, t)
+            cols = pg.evaluate("""[[3,15],[9,17],[9,22],[4,18],[12,20]].map(([w,g]) => { const d=document.createElement('div');
+                d.innerHTML = surfaceGustHtml({speed:w, gust:g, gust_source:'metar'}); document.body.appendChild(d);
+                const c = getComputedStyle(d.querySelectorAll('span')[1]).color; d.remove(); return c; })""")
+            red, ora, wht = pg.evaluate("[getComputedStyle(document.documentElement).getPropertyValue('--red'), getComputedStyle(document.documentElement).getPropertyValue('--orange')]") + ["rgb(255, 255, 255)"]
+            check("gust colors: white / orange >16 / red when wind >5 and spread >10", cols[0] == wht and cols[1] != wht and cols[1] == cols[3] and cols[2] != cols[1] and cols[2] != wht and cols[4] == cols[1], cols)
             dl = pg.evaluate("[(magDecl=-14.23, declLabel()), (magDecl=3.1, declLabel()), (magDecl=0, declLabel())]")
             pg.evaluate("load()"); pg.wait_for_timeout(1200)
             check("declination shows sign and direction", dl == ["−14.2° W", "+3.1° E", "0°"], dl)

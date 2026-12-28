@@ -14,10 +14,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow+Condensed:wght@300;400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.3/dist/leaflet.css">
-<meta name="app-version" content="4.6.61">
+<meta name="app-version" content="4.6.62">
 <script>
 try {
-    const CURRENT_VERSION = "4.6.61";
+    const CURRENT_VERSION = "4.6.62";
     const cached = localStorage.getItem("mwh-version");
     if (cached && cached !== CURRENT_VERSION) {
         localStorage.setItem("mwh-version", CURRENT_VERSION);
@@ -377,7 +377,7 @@ select:focus { border-color: var(--accent); }
             <div class="wc-section"><div class="wc-icon" style="color:#ff8c1a">&#x1F4CB;</div><div><div class="wc-title">Burble Manifest &amp; DZ Website</div><div class="wc-text">If your dropzone runs its manifest on <b>Burble</b>, a <b>&#x1F4CB; Burble Manifest</b> button appears in the panel (under Fetch Plane Data). Tap it to open the DZ&rsquo;s public manifest board (loads, slots, call times) in a new tab. Dropzones are matched to Burble by name, so a DZ that isn&rsquo;t on Burble (or whose name doesn&rsquo;t clearly match) has no button. Under it, <b>&#x1F310; DZ Website</b> opens the dropzone&rsquo;s own website (also in a new tab) when we have it on file. A dropzone added with <b>Add my dropzone</b> gets its website and Burble board looked up automatically within a few minutes.</div></div></div>
             <div class="wc-section"><div class="wc-icon" style="color:var(--muted)">&#x2699;&#xFE0F;</div><div><div class="wc-title">Canopy Settings</div><div class="wc-text">Tap <b>Canopy Settings</b> and enter <b>canopy size, exit weight, type</b>, opening altitude and (optionally) a known glide ratio. Add your <b>reserve</b> size and type too. The circle, flight time and descent rate update to match your gear. Your settings are <b>saved on this device</b> and kept through app updates; <b>Reset to defaults</b> clears them.</div></div></div>
             <div class="wc-section"><div class="wc-icon" style="color:var(--red)">&#x1F9F9;</div><div><div class="wc-title">Clear Screen</div><div class="wc-text">The <b>&#x1F9F9; Clear Screen</b> button at the bottom of the panel (under Canopy Settings) removes everything added to the map in one tap: plane tracking and trails, last loads and fetched plane data, the jump run, the landing pattern, drawings and wind particles. The winds and canopy circles stay.</div></div></div>
-            <div class="wc-section"><div class="wc-icon" style="color:var(--muted)">&#x2601;&#xFE0F;</div><div><div class="wc-title">Sky &amp; Weather</div><div class="wc-text">Tap <b>&#x2601;&#xFE0F;</b> for the live <b>METAR</b>, decoded into plain language (flight category, ceiling and cloud layers like &ldquo;Broken at 4,000 ft&rdquo;, visibility, wind/gusts, weather like &ldquo;Light rain showers&rdquo;, temp/dew point, altimeter, how old the report is) with warnings, plus an <b>hourly cloud forecast</b> for now and the next 4 hours: coverage %, estimated base and rain chance. Drag the box to move it.</div></div></div>
+            <div class="wc-section"><div class="wc-icon" style="color:var(--muted)">&#x2601;&#xFE0F;</div><div><div class="wc-title">Sky &amp; Weather</div><div class="wc-text">The top line answers the question that matters: is there a <b>cloud deck</b> (broken, overcast or obscured sky) <b>below deployment altitude (4,000 ft)</b>? Red &#x26D4; if so, green &#x2713; if not; scattered or few clouds below 4,000 ft are noted as patchy, not a deck. The forecast gets the same line and a <b>Deck &lt;4k</b> row per hour. Tap <b>&#x2601;&#xFE0F;</b> for the live <b>METAR</b>, decoded into plain language (flight category, ceiling and cloud layers like &ldquo;Broken at 4,000 ft&rdquo;, visibility, wind/gusts, weather like &ldquo;Light rain showers&rdquo;, temp/dew point, altimeter, how old the report is) with warnings, plus an <b>hourly cloud forecast</b> for now and the next 4 hours: coverage %, estimated base and rain chance. Drag the box to move it.</div></div></div>
             <div class="wc-section"><div class="wc-icon" style="color:var(--accent)">&#x1F464;</div><div><div class="wc-title">Account (optional)</div><div class="wc-text">Tap <b>&#x1F464;</b> and enter your email to get a 6-digit sign-in code. No password. Signed in, your <b>canopy settings</b>, <b>dropzone</b>, <b>&#x2606; favorites</b> and <b>landing pattern altitudes</b> sync to every device you sign in on. On iPhone, type the code into the app rather than tapping the email&rsquo;s link (the link signs in Safari, not the Home Screen app). Everything works without an account.</div></div></div>
             <div class="wc-section"><div class="wc-icon" style="color:var(--muted)">&#x1F527;</div><div><div class="wc-title">Header Buttons</div><div class="wc-text"><b>&#x21BA;</b> clear cache and refresh &middot; <b>&#x1F4CA;</b> stats: how many people have the app open right now, which DZs are active (plane in the air, just landed, or people using the app), visits and each DZ&rsquo;s last flight, in its local time &middot; <b>&#x1F4A8;</b> wind widget &middot; <b>&#x2601;&#xFE0F;</b> sky &amp; weather &middot; <b>&#x1F464;</b> account &middot; <b>?</b> this guide.</div></div></div>
         </div>
@@ -4040,6 +4040,16 @@ function metarAge(min){
     return "observed " + Math.floor(min / 60) + " h " + (min % 60) + " min ago";
 }
 
+// Cloud widget: all that matters is whether a cloud DECK (broken, overcast or obscured sky) sits below deployment
+// altitude (Chris: 4,000 ft). Few/scattered layers aren't a deck.
+const DEPLOY_ALT_FT = 4000;
+function deckBanner(below, text){
+    const col = below ? "#ff4f4f" : "#39ff89";
+    return `<div style="border:1px solid ${col};background:${below ? "rgba(255,79,79,0.12)" : "rgba(57,255,137,0.08)"};color:${col};border-radius:8px;padding:7px 10px;margin-bottom:10px;font-family:'Barlow Condensed',sans-serif;font-size:1rem;font-weight:700;letter-spacing:0.03em;line-height:1.3">${below ? "⛔" : "✓"} ${text}</div>`;
+}
+// Forecast column: a deck below deployment altitude = mostly low cloud (≥ 60% low cover) with its estimated base under 4,000 ft
+function fcDeckBelow(b){ return b.low >= 60 && b.base_ft != null && b.base_ft < DEPLOY_ALT_FT; }
+
 function renderMetarBox(){
     const el = document.getElementById("metarContent");
     if (!el) return;
@@ -4057,13 +4067,20 @@ function renderMetarBox(){
         <b style="color:var(--accent);font-size:0.95rem">${m.icao}</b>
         ${m.flt_cat ? `<span style="border:1px solid ${catCol};color:${catCol};border-radius:4px;padding:1px 7px;font-weight:700">${m.flt_cat}</span><span style="color:${catCol};font-size:0.68rem">${catWord}</span>` : ""}</div>
         <div style="color:var(--muted);font-size:0.68rem;margin:-4px 0 8px">${m.name ? m.name.replace(/, US$/, "") + " · " : ""}<span style="color:${ageCol}">${metarAge(m.age_min)}${m.age_min != null && m.age_min > 60 ? " (old report)" : ""}</span></div>`;
+    // Deck vs deployment altitude: the headline
+    const lowLayers = m.layers.filter(l => l.base_ft != null && l.base_ft < DEPLOY_ALT_FT && !["BKN", "OVC", "VV"].includes(l.cover));
+    if (m.ceiling_ft != null && m.ceiling_ft < DEPLOY_ALT_FT)
+        h += deckBanner(true, `Cloud deck below deployment altitude: ${m.layers.find(l => l.base_ft === m.ceiling_ft && ["BKN","OVC","VV"].includes(l.cover))?.word.toLowerCase() || "ceiling"} at ${ft(m.ceiling_ft)}`);
+    else
+        h += deckBanner(false, `No cloud deck below deployment altitude (${ft(DEPLOY_ALT_FT)})` + (m.ceiling_ft != null ? ` · ceiling ${ft(m.ceiling_ft)}` : ""))
+           + (lowLayers.length ? `<div style="color:#ffaa00;font-size:0.72rem;margin:-4px 0 8px">${lowLayers.map(l => l.word + " at " + ft(l.base_ft)).join(", ")}: patchy, not a deck</div>` : "");
     // Sky layers in pilot language
     if (m.layers.length){
         h += '<div style="margin-bottom:8px">';
         for (const l of m.layers){
             const low = l.base_ft != null && l.base_ft < 14000;
             const isCeil = (l.cover === "BKN" || l.cover === "OVC" || l.cover === "VV") && l.base_ft === m.ceiling_ft;
-            const col = isCeil ? "#ffaa00" : (low ? "var(--text)" : "var(--muted)");
+            const col = isCeil ? (l.base_ft < DEPLOY_ALT_FT ? "#ff4f4f" : "#ffaa00") : (low ? "var(--text)" : "var(--muted)");
             h += `<div style="color:${col};font-size:0.9rem;line-height:1.5">${l.word} at ${ft(l.base_ft)}${isCeil ? ' <span style="font-size:0.62rem;border:1px solid #ffaa00;border-radius:3px;padding:0 4px">CEILING</span>' : ""}</div>`;
         }
         h += '</div>';
@@ -4086,7 +4103,6 @@ function renderMetarBox(){
     </div>`;
     // Plain-language flags
     const notes = [];
-    if (m.ceiling_ft != null && m.ceiling_ft < 14000) notes.push(`Cloud deck at ${ft(m.ceiling_ft)} — below exit altitude`);
     if (m.vis_mi != null && m.vis_mi < 3) notes.push(`Low visibility (${visTxt})`);
     if (gustSpread >= 10) notes.push(`Gusty — ${Math.round(gustSpread)} kt over the steady wind`);
     if (m.spread_c != null && m.spread_c <= 2 && !m.layers.length) notes.push("Temp/dew point are close — fog or low cloud possible");
@@ -4106,8 +4122,14 @@ function renderCloudPopup(){
     const baseTime = new Date(now.getTime() + forecastOffsetH * 3600000);
     baseTime.setMinutes(0, 0, 0);
 
+    const colTime = b => { const t = new Date(baseTime.getTime() + b.offset_h * 3600000), hr = t.getHours();
+        return (b.offset_h === 0 && forecastOffsetH === 0) ? "now" : `${hr % 12 || 12} ${hr >= 12 ? "PM" : "AM"}`; };
+    const belowCols = clouds.filter(fcDeckBelow);
+    let html = belowCols.length
+        ? deckBanner(true, `Forecast: cloud deck below deployment altitude at ${belowCols.map(colTime).join(", ")}`)
+        : deckBanner(false, `Forecast: no cloud deck below deployment altitude (${DEPLOY_ALT_FT.toLocaleString()} ft)`);
     // Build table
-    let html = '<table style="border-collapse:collapse;width:100%">';
+    html += '<table style="border-collapse:collapse;width:100%">';
 
     // Header row — time labels relative to slider position
     html += '<tr>';
@@ -4154,8 +4176,17 @@ function renderCloudPopup(){
     html += `<td style="padding:4px 6px;color:var(--muted);font-size:0.6rem;white-space:nowrap">Base</td>`;
     for (const b of clouds){
         const baseStr = b.base_ft != null ? (b.base_ft >= 1000 ? `${(b.base_ft/1000).toFixed(1)}k ft` : `${b.base_ft} ft`) : '—';
-        const baseCol = b.base_ft != null && b.base_ft < 3000 ? '#ff4f4f' : b.base_ft != null && b.base_ft < 6000 ? '#ffaa00' : 'var(--muted)';
+        const baseCol = fcDeckBelow(b) ? '#ff4f4f' : b.base_ft != null && b.base_ft < DEPLOY_ALT_FT ? '#ffaa00' : 'var(--muted)';   // red = a deck, orange = patchy below 4k
         html += `<td style="text-align:center;padding:4px 4px;color:${baseCol};font-size:0.68rem">${baseStr}</td>`;
+    }
+    html += '</tr>';
+
+    // Deck below deployment altitude, per hour
+    html += '<tr>';
+    html += `<td style="padding:3px 6px;color:var(--muted);font-size:0.6rem;white-space:nowrap">Deck &lt;4k</td>`;
+    for (const b of clouds){
+        const below = fcDeckBelow(b);
+        html += `<td style="text-align:center;padding:3px 4px;font-size:0.72rem;font-weight:bold;color:${below ? '#ff4f4f' : '#39ff89'}">${below ? '⛔ Yes' : 'No'}</td>`;
     }
     html += '</tr>';
 

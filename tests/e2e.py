@@ -218,6 +218,24 @@ def main():
                 const c = getComputedStyle(d.querySelector('.gust-row span:last-child')).color; d.remove(); return c; })""")
             red, ora, wht = pg.evaluate("[getComputedStyle(document.documentElement).getPropertyValue('--red'), getComputedStyle(document.documentElement).getPropertyValue('--orange')]") + ["rgb(255, 255, 255)"]
             check("gust colors: white / orange >16 / red when wind >5 and spread >10", cols[0] == wht and cols[1] != wht and cols[1] == cols[3] and cols[2] != cols[1] and cols[2] != wht and cols[4] == cols[1], cols)
+            deck = pg.evaluate("""(() => {
+                const m = {icao:'KTST', flt_cat:'MVFR', age_min:5, layers:[{cover:'SCT', word:'Scattered', base_ft:1800},{cover:'BKN', word:'Broken', base_ft:2500}],
+                           ceiling_ft:2500, vis_mi:10, vis_txt:'10+', wspd:5, wdir:200, temp_f:50, dew_f:40, altim_inhg:30.0};
+                const out = [];
+                window._lastMetar = m; window._lastClouds = [{offset_h:0, sky:'Mostly Cloudy', cover:80, low:70, base_ft:2000, precip:0},
+                                                             {offset_h:1, sky:'Partly Cloudy', cover:50, low:20, base_ft:3000, precip:0}];
+                document.getElementById('hour').value = 0; renderCloudPopup();
+                out.push(document.getElementById('metarContent').innerText, document.getElementById('cloudContent').innerText);
+                m.layers = [{cover:'SCT', word:'Scattered', base_ft:3000},{cover:'OVC', word:'Overcast', base_ft:6000}]; m.ceiling_ft = 6000;
+                window._lastClouds = [{offset_h:0, sky:'Cloudy', cover:90, low:10, base_ft:2000, precip:0}];
+                renderCloudPopup();
+                out.push(document.getElementById('metarContent').innerText, document.getElementById('cloudContent').innerText);
+                return out; })()""")
+            check("cloud widget: deck below deployment altitude flagged (METAR + forecast)",
+                  "Cloud deck below deployment altitude: broken at 2,500 ft" in deck[0] and "Forecast: cloud deck below deployment altitude at now" in deck[1], deck[:2])
+            check("cloud widget: high ceiling / scattered low = no deck below deployment altitude",
+                  "No cloud deck below deployment altitude" in deck[2] and "patchy, not a deck" in deck[2] and "Forecast: no cloud deck" in deck[3], deck[2:])
+            pg.evaluate("load()"); pg.wait_for_timeout(1200)
             dl = pg.evaluate("[(magDecl=-14.23, declLabel()), (magDecl=3.1, declLabel()), (magDecl=0, declLabel())]")
             pg.evaluate("load()"); pg.wait_for_timeout(1200)
             check("declination shows sign and direction", dl == ["−14.2° W", "+3.1° E", "0°"], dl)

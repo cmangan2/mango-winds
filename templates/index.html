@@ -14,10 +14,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow+Condensed:wght@300;400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.3/dist/leaflet.css">
-<meta name="app-version" content="4.6.60">
+<meta name="app-version" content="4.6.61">
 <script>
 try {
-    const CURRENT_VERSION = "4.6.60";
+    const CURRENT_VERSION = "4.6.61";
     const cached = localStorage.getItem("mwh-version");
     if (cached && cached !== CURRENT_VERSION) {
         localStorage.setItem("mwh-version", CURRENT_VERSION);
@@ -1720,7 +1720,7 @@ async function load(){
         window._lastClouds = d.clouds || null;
         window._lastMetar = d.metar || null;
         if (document.getElementById("cloudPopup").style.display !== "none") renderCloudPopup();
-        updateWindSummary(d);
+        try { updateWindSummary(d); } catch (e) { console.error("Wind widget error:", e); }   // the widget must never stop the rest of the load
         if (landingSpot) drawPattern();
         if (jrStart && jrEnd) drawFreefallParallel();
         if (d.time_label) document.getElementById("utcLabel").innerText = d.time_label + (d.client_fetched ? " · 📱 fetched by this device" : "");
@@ -1879,6 +1879,7 @@ function dirArrowSvg(deg, color){
 // Surface gusts under the speed in the wind widget, one labeled line per source:
 //   GS:   the METAR ground station's gust for the current hour ("calm" when it reports no gusts)
 //   FCST: the models' forecast gust (the only line for forecast hours or a DZ without a station)
+const MODEL_SHORT = { gfs_seamless: "GFS", icon_seamless: "ICON", hrrr_conus: "HRRR", hrdps: "HRDPS", ecmwf_ifs025: "ECMWF" };
 function surfaceGustHtml(sfc){
     if (!sfc) return "";
     // Chris's gust colors: red = gusty (surface wind over 5 kt and gusts more than 10 kt above it),

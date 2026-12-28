@@ -1,0 +1,27 @@
+{
+  "note": "Official home page per dropzone (key = the name in Dropzone list.txt). Checked Dec 2026 against directory/USPA/CSPA listings and the sites' own pages. null = no website found.",
+  "websites": {
+    "Atlantic School of Skydiving (Debert, NS)": "https://www.atlanticschoolofskydiving.com/",
+    "Boston Skydive Center (Smithfield, RI)": "https://www.bostonskydivecenter.com/",
+    "Jumptown (Orange, MA)": "https://www.jumptown.com/",
+    "Marshall DZ (Helena, MT)": null,
+    "Parachute Montreal SS (Montreal, QC)": "https://parachutemontreal.ca/en/",
+    "STF - Niagara Airport (Niagara Falls, NY)": "https://skydivethefalls.com/",
+    "STF - Youngstown (Youngstown, NY)": "https://skydivethefalls.com/",
+    "Skydive Burnaby (Ontario, ON)": "https://www.skydiveburnaby.com/",
+    "Skydive Chicago (Ottawa, IL)": "https://skydivechicago.com/",
+    "Skydive City (Zephyrhills, FL)": "https://www.skydivecity.com/",
+    "Skydive Cross Keys (Monroe, NJ)": "https://skydivecrosskeys.com/",
+    "Skydive Danielson (Danielson, CT)": "https://www.skydivedanielson.com/",
+    "Skydive Deland (DeLand, FL)": "https://www.skydivedeland.com/",
+    "Skydive Elsinore (Elsinore, CA)": "https://skydiveelsinore.com/",
+    "Skydive New England (Lebanon, ME)": "https://www.skydivenewengland.com/",
+    "Skydive Paraclete XP (Raeford, NC)": "https://skydiveparacletexp.com/",
+    "Skydive Pepperell (Pepperell, MA)": "https://www.skyjump.com/",
+    "Skydive Sebastian (Sebastian, FL)": "https://www.skydiveseb.com/",
+    "Skydive South Boston (Hanson, MA)": "https://www.bostonskydive.com/",
+    "Skydive Spaceland Houston (Houston, TX)": "https://houston.skydivespaceland.com/",
+    "Skydive Toronto (Toronto, ON)": "https://www.skydivetoronto.com/",
+    "Vermont Skydiving Adventures (Addison, VT)": null
+  }
+}

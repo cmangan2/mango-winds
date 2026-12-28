@@ -776,7 +776,16 @@ def om_field_groups(m):
     if extra:
         kinds = ("windspeed", "winddirection", "geopotential_height") if base else ("windspeed", "winddirection")
         groups.append([f"{k}_{l}hPa" for l in extra for k in kinds] + ([] if base else ["wind_gusts_10m"]))
+    elif not base:
+        groups.append(["wind_gusts_10m"])   # ECMWF: its two groups are full, so gusts cost it one more call
     return groups
+
+
+def om_has_fields(mdata, model):
+    """True if a cached response holds every field this model is fetched with now. One cached before a field
+    was added (e.g. the gusts) counts as expired, so it's refetched, but it can still serve as the fallback."""
+    h = (mdata or {}).get("hourly") or {}
+    return all(f in h for fg in om_field_groups(model) for f in fg)
 
 
 def om_cloud_url(lat, lon):
@@ -910,8 +919,10 @@ def fetch_forecast(lat, lon, hour_offset=0):
         # same check as covers() below: the bundled model arrays must reach this hour, on today's UTC calendar
         idx = now.hour + hour_offset
         want = (now.replace(minute=0, second=0, microsecond=0) + timedelta(hours=hour_offset)).strftime("%Y-%m-%dT%H:%M")
+        mods = cached["data"].get("models") or {}
         ok = all(idx < len(t) and t[idx] == want for t in
-                 [((md or {}).get("hourly") or {}).get("time") or [] for md in (cached["data"].get("models") or {}).values()])
+                 [((md or {}).get("hourly") or {}).get("time") or [] for md in mods.values()]) \
+             and all(om_has_fields(md, m) for m, md in mods.items() if md)
         if ok:
             print(f"Cache HIT for {dz_key}")
             return cached["data"]
@@ -938,7 +949,7 @@ def fetch_forecast(lat, lon, hour_offset=0):
             # scrolling the forecast slider reuses it instead of re-hitting Open-Meteo for every hour.
             model_key = (round(lat, 3), round(lon, 3), "model", model)
             cached_model = _aligned_cache_entry(model_key, now)   # fetched before midnight UTC: lined up with today, not discarded
-            if cached_model and cached_model["expires"] > now and covers(cached_model["data"]):
+            if cached_model and cached_model["expires"] > now and covers(cached_model["data"]) and om_has_fields(cached_model["data"], model):
                 print(f"Cache HIT {model}")
                 return model, cached_model["data"]
             import time as _t
@@ -956,7 +967,7 @@ def fetch_forecast(lat, lon, hour_offset=0):
             fetched_any.append(model)
             with _model_locks.setdefault(model_key, threading.Lock()):
                 cached_model = _aligned_cache_entry(model_key, now)
-                if cached_model and cached_model["expires"] > datetime.now(timezone.utc) and covers(cached_model["data"]):
+                if cached_model and cached_model["expires"] > datetime.now(timezone.utc) and covers(cached_model["data"]) and om_has_fields(cached_model["data"], model):
                     return model, cached_model["data"]
                 model, mdata = _fetch_one_model_locked(model, model_key, cached_model)
                 if mdata is None and cached_model and covers(cached_model["data"]):
@@ -1076,8 +1087,16 @@ def fetch_forecast(lat, lon, hour_offset=0):
                         _forecast_cache[model_key] = {"data": cached_model["data"], "expires": extended}
                         return model, cached_model["data"]
                     return model, None
-                if any(r is None for r in responses):
+                # ECMWF's gust-only request is optional: if it alone fails, keep the winds with no gusts
+                # (filled with None, so the cache entry still counts as complete and isn't refetched every time)
+                gust_only = [i for i, fg in enumerate(field_groups) if fg == ["wind_gusts_10m"] and responses[i] is None]
+                if any(r is None for i, r in enumerate(responses) if i not in gust_only):
                     return model, None
+                responses = [r for i, r in enumerate(responses) if i not in gust_only]
+                if gust_only:
+                    print(f"Open-Meteo {model}: gust request failed, winds kept without gusts")
+                    n = len(((responses[0] or {}).get("hourly") or {}).get("time") or [])
+                    responses.append({"hourly": {"wind_gusts_10m": [None] * n}})
                 # Merge all responses
                 mdata = responses[0]
                 for resp in responses[1:]:
@@ -1393,7 +1412,7 @@ def format_winds(data, hour, lat=0, lon=0):
         # Surface gusts (10 m) from the models that fetch them (the base model, GFS): the forecast fallback when
         # there's no METAR (no station, or a forecast hour). /data replaces it with the METAR's gust when it uses one.
         # GFS fetches it with its temperatures; HRRR, HRDPS and ICON in their extra-levels call (room left there,
-        # so no extra API call); ECMWF has no room. Shown = the models' average (GFS alone tends to run high).
+        # so no extra API call); ECMWF in a gust-only call of its own. Shown = the models' average (GFS alone tends to run high).
         gusts = {}
         for mname, mh in models_h.items():
             g_arr = mh.get("wind_gusts_10m") or []

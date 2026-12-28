@@ -6,3 +6,4 @@ psycopg[binary]>=3.2
 pywebpush>=2.0
 tzfpy>=0.15
 pygeomag>=1.1
+segno>=1.6

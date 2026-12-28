@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 import requests
 import math
 import re
+import io
 import os
 import sys
 from datetime import datetime, timezone, timedelta
@@ -3902,6 +3903,18 @@ def push_test():
 # FRONTEND
 # =====================================================
 
+
+
+@app.route("/qr.svg")
+def share_qr():
+    """QR code of this site's home page (whichever host served it: prod or dev), for the 🔗 Share popup.
+    Built from the request's own root URL (ProxyFix makes it https on Render), so it can't be pointed elsewhere."""
+    import segno
+    buf = io.BytesIO()
+    segno.make(request.url_root, error="m").save(buf, kind="svg", scale=10, border=2, dark="#000", light="#fff", xmldecl=False)
+    resp = app.response_class(buf.getvalue(), mimetype="image/svg+xml")
+    resp.headers["Cache-Control"] = "public, max-age=86400"
+    return resp
 
 
 @app.route("/sw.js")

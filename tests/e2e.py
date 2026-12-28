@@ -218,6 +218,10 @@ def main():
                 const c = getComputedStyle(d.querySelector('.gust-row span:last-child')).color; d.remove(); return c; })""")
             red, ora, wht = pg.evaluate("[getComputedStyle(document.documentElement).getPropertyValue('--red'), getComputedStyle(document.documentElement).getPropertyValue('--orange')]") + ["rgb(255, 255, 255)"]
             check("gust colors: white / orange >16 / red when wind >5 and spread >10", cols[0] == wht and cols[1] != wht and cols[1] == cols[3] and cols[2] != cols[1] and cols[2] != wht and cols[4] == cols[1], cols)
+            pg.evaluate("openShareModal()"); pg.wait_for_timeout(800)
+            qr = pg.evaluate("[getComputedStyle(document.getElementById('shareModal')).display, document.getElementById('shareQr').naturalWidth, document.getElementById('shareUrl').textContent]")
+            check("share: 🔗 opens a QR code of the site link", qr[0] == "flex" and qr[1] > 100 and qr[2].startswith("localhost:"), qr)
+            pg.evaluate("closeShareModal()")
             warn = pg.evaluate("""[2500, 6000].map(c => { window._lastMetar = {icao:'KTST', age_min:5, layers:[{cover:'BKN', word:'Broken', base_ft:c}], ceiling_ft:c,
                 vis_mi:10, vis_txt:'10+', wspd:5, wdir:200, temp_f:50, dew_f:40, altim_inhg:30.0}; document.getElementById('hour').value = 0; renderMetarBox();
                 return document.getElementById('metarContent').innerText; })""")

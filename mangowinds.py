@@ -425,6 +425,72 @@ def load_dropzones(path="Dropzone list.txt"):
 DROPZONES = load_dropzones()
 
 
+# ── Burble manifest boards ──
+# burble_dropzones.json: fourway.org's list of every Burble DZ (name + dz_id). A DZ of ours gets a Burble Manifest
+# button when burble_match() finds exactly one entry for it. Matching is strict on purpose: location can't be used
+# (the list has no locations; Burble's "Skydive Orange" is in Virginia, not Jumptown's Orange, MA) and loose fuzzy
+# scores pair look-alikes ("Skydive Deland" ~ "Skydive Zeeland" 0.9). "overrides" in the file pins the rest.
+BURBLE_FILE = os.environ.get("BURBLE_FILE", os.path.join(os.path.dirname(os.path.abspath(__file__)), "burble_dropzones.json"))
+BURBLE_URL = "https://dzm.burblesoft.com/jumper_manifest_public?dz_id={}"
+_BURBLE_GENERIC = {"skydive", "skydiving", "skydivers", "parachute", "parachuting", "parachutisme", "the", "center", "centre",
+                   "club", "dz", "inc", "llc", "ltd", "of", "at"}
+
+
+def _burble_norm(s):
+    import unicodedata
+    s = unicodedata.normalize("NFKD", s or "").encode("ascii", "ignore").decode().lower().replace("&", " and ")
+    words = re.sub(r"[^a-z0-9]+", " ", s).split()
+    while words and words[-1] in ("inc", "llc", "ltd"):
+        words.pop()
+    return words
+
+
+def load_burble(path=BURBLE_FILE):
+    try:
+        with open(path, encoding="utf-8") as f:
+            d = json.load(f)
+        entries = [(e["name"], int(e["dz_id"])) for e in d.get("dropzones", []) if e.get("name") and str(e.get("dz_id", "")).isdigit()]
+        overrides = {k: (int(v) if v is not None else None) for k, v in (d.get("overrides") or {}).items()}
+        print(f"Burble: {len(entries)} dropzones (list {d.get('version')}), {len(overrides)} overrides")
+        return [(" ".join(_burble_norm(n)), frozenset(w for w in _burble_norm(n) if w not in _BURBLE_GENERIC), i) for n, i in entries], overrides
+    except Exception as e:
+        print(f"Burble list not loaded: {e}")
+        return [], {}
+
+
+_BURBLE, _BURBLE_OVERRIDES = load_burble()
+
+
+def burble_match(dz_name):
+    """Burble dz_id for one of our DZ names ('Skydive City (Zephyrhills, FL)'), or None."""
+    if dz_name in _BURBLE_OVERRIDES:
+        return _BURBLE_OVERRIDES[dz_name]
+    base, _, rest = dz_name.partition(" (")
+    city = rest.split(",")[0] if rest else ""
+    full = " ".join(_burble_norm(base))
+    with_city = " ".join(_burble_norm(base + " " + city)) if city else None
+    core = frozenset(w for w in _burble_norm(base) if w not in _BURBLE_GENERIC)
+    for test in (lambda n, c: n == full,                        # same name
+                 lambda n, c: with_city is not None and n == with_city,   # "Skydive City Zephyrhills"
+                 lambda n, c: bool(core) and c == core):        # same distinctive words ("Skydive Toronto Inc")
+        hits = {i for n, c, i in _BURBLE if test(n, c)}
+        if len(hits) == 1:
+            return hits.pop()
+        if len(hits) > 1:
+            return None   # ambiguous: no button rather than the wrong board
+    return None
+
+
+def burble_links():
+    """{our DZ name: Burble manifest URL} for every DZ with a match."""
+    out = {}
+    for name in DROPZONES:
+        i = burble_match(name)
+        if i:
+            out[name] = BURBLE_URL.format(i)
+    return out
+
+
 # =====================================================
 # 🌐 FORECAST — Mark Schulze winds_openmeteo.php proxy
 # Falls back to Open-Meteo if unavailable
@@ -3856,7 +3922,7 @@ def index():
     # Pass only lat/lon to frontend (strip ICAO)
     dz_frontend = {k: (v[0], v[1]) for k, v in DROPZONES.items()}
     is_dev = os.environ.get("ENV", "production") == "dev"
-    resp = make_response(render_template("index.html", dz=dz_frontend, dz_aliases=DZ_ALIASES, is_dev=is_dev))
+    resp = make_response(render_template("index.html", dz=dz_frontend, dz_aliases=DZ_ALIASES, is_dev=is_dev, burble=burble_links()))
     if not request.cookies.get(VISITOR_COOKIE):
         # anonymous random id, only used to count each device once per DZ per day on /stats
         resp.set_cookie(VISITOR_COOKIE, secrets.token_urlsafe(12), max_age=2 * 365 * 86400,

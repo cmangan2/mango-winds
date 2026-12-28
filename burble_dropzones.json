@@ -1,0 +1,873 @@
+{
+ "source": "https://www.fourway.org/dzlist.html",
+ "version": "2026-12-27",
+ "note": "Burble public manifest boards (from fourway.org's list). The side panel shows a Burble Manifest button for a DZ whose name matches (burble_match() in mangowinds.py). 'overrides' pins a DZ (our full name) to a dz_id, or to null for no button.",
+ "url_template": "https://dzm.burblesoft.com/jumper_manifest_public?dz_id={dz_id}",
+ "overrides": {
+  "Parachute Montreal SS (Montreal, QC)": 11741,
+  "STF - Niagara Airport (Niagara Falls, NY)": 6891,
+  "STF - Youngstown (Youngstown, NY)": 6891
+ },
+ "dropzones": [
+  {
+   "name": "Aarhus Faldskærms Club",
+   "dz_id": 1141
+  },
+  {
+   "name": "Above the Poconos Skydivers",
+   "dz_id": 14331
+  },
+  {
+   "name": "Abu Dhabi Skydive",
+   "dz_id": 7131
+  },
+  {
+   "name": "ACTION FLIGHT AVIATION LLC - Aerobatic Flights",
+   "dz_id": 12381
+  },
+  {
+   "name": "ACTION FLIGHT AVIATION LLC - Hot Air Balloon Flights",
+   "dz_id": 12661
+  },
+  {
+   "name": "ACTION FLIGHT AVIATION LLC - Skydive",
+   "dz_id": 12671
+  },
+  {
+   "name": "Adelaide Skydiving Centre Pty Ltd",
+   "dz_id": 392
+  },
+  {
+   "name": "Aeroclub Bogotá Skydive",
+   "dz_id": 16831
+  },
+  {
+   "name": "AerOhio Skydiving",
+   "dz_id": 5415
+  },
+  {
+   "name": "Airborne Petawawa",
+   "dz_id": 14271
+  },
+  {
+   "name": "Aversi Faldskærms Club",
+   "dz_id": 2581
+  },
+  {
+   "name": "Bay Area Skydiving",
+   "dz_id": 2993
+  },
+  {
+   "name": "Beccles Skydivers",
+   "dz_id": 8494
+  },
+  {
+   "name": "Black Knights Parachute Centre",
+   "dz_id": 9134
+  },
+  {
+   "name": "Blue Sky Ranch",
+   "dz_id": 2023
+  },
+  {
+   "name": "Boston Skydive Center",
+   "dz_id": 12441
+  },
+  {
+   "name": "Canton Air Sports",
+   "dz_id": 2973
+  },
+  {
+   "name": "Cleveland Skydiving Center",
+   "dz_id": 3481
+  },
+  {
+   "name": "Commando Skydivers Club",
+   "dz_id": 10654
+  },
+  {
+   "name": "Compact",
+   "dz_id": 16252
+  },
+  {
+   "name": "Connecticut Parachutists Inc",
+   "dz_id": 16141
+  },
+  {
+   "name": "Costa D\\",
+   "dz_id": 16692
+  },
+  {
+   "name": "Crystal Coast Skydiving LLC",
+   "dz_id": 7411
+  },
+  {
+   "name": "CSC",
+   "dz_id": 408
+  },
+  {
+   "name": "CSC Test",
+   "dz_id": 16721
+  },
+  {
+   "name": "Daedalus",
+   "dz_id": 16401
+  },
+  {
+   "name": "Dallas Skydive Center",
+   "dz_id": 2271
+  },
+  {
+   "name": "Demo For Livia",
+   "dz_id": 14501
+  },
+  {
+   "name": "DEMO: APF Demo",
+   "dz_id": 339
+  },
+  {
+   "name": "Des Moines Skydivers",
+   "dz_id": 47
+  },
+  {
+   "name": "Docs Away DZ",
+   "dz_id": 16662
+  },
+  {
+   "name": "Drop Zone Skydive Terengganu",
+   "dz_id": 16382
+  },
+  {
+   "name": "Dropzone Denmark",
+   "dz_id": 178
+  },
+  {
+   "name": "Dropzone Wonder",
+   "dz_id": 16531
+  },
+  {
+   "name": "DZ Demo",
+   "dz_id": 16202
+  },
+  {
+   "name": "DZONE® - BOISE",
+   "dz_id": 731
+  },
+  {
+   "name": "DZONE® BOZEMAN",
+   "dz_id": 871
+  },
+  {
+   "name": "Edmonton Skydive",
+   "dz_id": 5445
+  },
+  {
+   "name": "Elevation BCN",
+   "dz_id": 11621
+  },
+  {
+   "name": "Eugene Skydivers",
+   "dz_id": 6123
+  },
+  {
+   "name": "Faldskærmsklubben Nordenfjords",
+   "dz_id": 11021
+  },
+  {
+   "name": "Fallschirmsport Grefrath",
+   "dz_id": 16722
+  },
+  {
+   "name": "Far North Freefall",
+   "dz_id": 11774
+  },
+  {
+   "name": "Flight Providers",
+   "dz_id": 16161
+  },
+  {
+   "name": "Flying-Devil",
+   "dz_id": 10381
+  },
+  {
+   "name": "Fritfald.dk",
+   "dz_id": 10761
+  },
+  {
+   "name": "Fyrosity® Skydiving Center Las Vegas",
+   "dz_id": 317
+  },
+  {
+   "name": "Gateway Skydiving Center",
+   "dz_id": 13446
+  },
+  {
+   "name": "Go Skydive Nashville",
+   "dz_id": 15261
+  },
+  {
+   "name": "Hillman Farm Skydivers Inc",
+   "dz_id": 13766
+  },
+  {
+   "name": "Husein dev dropzone",
+   "dz_id": 12234
+  },
+  {
+   "name": "Husein Test Dropzone",
+   "dz_id": 12231
+  },
+  {
+   "name": "Inflight",
+   "dz_id": 11721
+  },
+  {
+   "name": "Irish Parachute Club Ltd",
+   "dz_id": 15091
+  },
+  {
+   "name": "iSkydive Charleston",
+   "dz_id": 8691
+  },
+  {
+   "name": "iSkydive Charlevoix",
+   "dz_id": 8081
+  },
+  {
+   "name": "iSkydive Dallas Fort Worth",
+   "dz_id": 8411
+  },
+  {
+   "name": "iSkydive DC/Baltimore",
+   "dz_id": 8351
+  },
+  {
+   "name": "iSkydive Detroit",
+   "dz_id": 8071
+  },
+  {
+   "name": "iSkydive Los Angeles",
+   "dz_id": 8421
+  },
+  {
+   "name": "iSkydive Miami",
+   "dz_id": 8131
+  },
+  {
+   "name": "iSkydive New York City",
+   "dz_id": 10631
+  },
+  {
+   "name": "iSkydive new york city COPY",
+   "dz_id": 16222
+  },
+  {
+   "name": "iSkydive philadelphia-jersey shore",
+   "dz_id": 8991
+  },
+  {
+   "name": "Jump Omaha Skydiving",
+   "dz_id": 12031
+  },
+  {
+   "name": "JumpTN",
+   "dz_id": 230
+  },
+  {
+   "name": "Jumptown",
+   "dz_id": 417
+  },
+  {
+   "name": "Kuwait Skydive & Fly",
+   "dz_id": 6393
+  },
+  {
+   "name": "Lincoln Sport Parachute Club",
+   "dz_id": 6743
+  },
+  {
+   "name": "Middle Tennessee Skydiving",
+   "dz_id": 16361
+  },
+  {
+   "name": "Midwest Freefall SPC Inc.",
+   "dz_id": 3113
+  },
+  {
+   "name": "Music City Skydiving",
+   "dz_id": 208
+  },
+  {
+   "name": "Nimbus Fallskjermklubb",
+   "dz_id": 16022
+  },
+  {
+   "name": "Nordjysk Faldskærmsklub",
+   "dz_id": 6064
+  },
+  {
+   "name": "Nordsjællands Faldskærms Klub",
+   "dz_id": 12991
+  },
+  {
+   "name": "Odense Faldskærmscenter",
+   "dz_id": 4671
+  },
+  {
+   "name": "Ozarks Skydive Center",
+   "dz_id": 1311
+  },
+  {
+   "name": "Pacific Northwest Skydiving Center",
+   "dz_id": 8461
+  },
+  {
+   "name": "Paracentrum Texel",
+   "dz_id": 4043
+  },
+  {
+   "name": "Parachute 3R-Victo",
+   "dz_id": 207
+  },
+  {
+   "name": "Parachute GO Skydive",
+   "dz_id": 215
+  },
+  {
+   "name": "Parachute Montréal Rive-Nord",
+   "dz_id": 11731
+  },
+  {
+   "name": "Parachute Montréal Rive-Sud",
+   "dz_id": 11741
+  },
+  {
+   "name": "Parachute Ottawa",
+   "dz_id": 9401
+  },
+  {
+   "name": "Parachutisme Adrénaline",
+   "dz_id": 203
+  },
+  {
+   "name": "Pathfinder Parachute Group Ltd",
+   "dz_id": 16802
+  },
+  {
+   "name": "PCS Tandem Skydive",
+   "dz_id": 8671
+  },
+  {
+   "name": "Pepes Island Boogie",
+   "dz_id": 371
+  },
+  {
+   "name": "Piedmont Skydiving",
+   "dz_id": 292
+  },
+  {
+   "name": "Prostipad",
+   "dz_id": 6784
+  },
+  {
+   "name": "SA Skydiving Ops",
+   "dz_id": 204
+  },
+  {
+   "name": "Saltamos.es (SkydiveBCN)",
+   "dz_id": 11051
+  },
+  {
+   "name": "Sample Dropzone",
+   "dz_id": 10
+  },
+  {
+   "name": "Seven Hills Skydivers",
+   "dz_id": 13976
+  },
+  {
+   "name": "Sibson Skydivers",
+   "dz_id": 8154
+  },
+  {
+   "name": "Silicon Valley Skydiving",
+   "dz_id": 4763
+  },
+  {
+   "name": "SkyDance SkyDiving",
+   "dz_id": 2943
+  },
+  {
+   "name": "Skydive Adventures",
+   "dz_id": 4985
+  },
+  {
+   "name": "Skydive Alabama",
+   "dz_id": 11
+  },
+  {
+   "name": "Skydive Algarve",
+   "dz_id": 3911
+  },
+  {
+   "name": "Skydive Ameland",
+   "dz_id": 6124
+  },
+  {
+   "name": "Skydive Andes Chile",
+   "dz_id": 329
+  },
+  {
+   "name": "Skydive Atlanta",
+   "dz_id": 6673
+  },
+  {
+   "name": "Skydive Babylon",
+   "dz_id": 16672
+  },
+  {
+   "name": "SKYDIVE BAHAMAS ADVENTURES",
+   "dz_id": 16821
+  },
+  {
+   "name": "SKYDIVE BALLITO",
+   "dz_id": 16372
+  },
+  {
+   "name": "Skydive Bjorli Tønsberg",
+   "dz_id": 10004
+  },
+  {
+   "name": "Skydive California",
+   "dz_id": 3773
+  },
+  {
+   "name": "Skydive Carolina",
+   "dz_id": 256
+  },
+  {
+   "name": "Skydive Chesapeake",
+   "dz_id": 14961
+  },
+  {
+   "name": "Skydive Chicago",
+   "dz_id": 27
+  },
+  {
+   "name": "Skydive Cincinnati",
+   "dz_id": 419
+  },
+  {
+   "name": "Skydive City Zephyrhills",
+   "dz_id": 53
+  },
+  {
+   "name": "Skydive Coastal Carolinas",
+   "dz_id": 2521
+  },
+  {
+   "name": "Skydive Colorado",
+   "dz_id": 8551
+  },
+  {
+   "name": "Skydive Cross Keys",
+   "dz_id": 561
+  },
+  {
+   "name": "SKYDIVE CUSCO",
+   "dz_id": 16791
+  },
+  {
+   "name": "Skydive Danielson",
+   "dz_id": 4661
+  },
+  {
+   "name": "Skydive Elsinore",
+   "dz_id": 189
+  },
+  {
+   "name": "Skydive Elément",
+   "dz_id": 16032
+  },
+  {
+   "name": "Skydive Emerald Coast",
+   "dz_id": 16841
+  },
+  {
+   "name": "Skydive Extreme Calgary",
+   "dz_id": 6791
+  },
+  {
+   "name": "Skydive Fargo",
+   "dz_id": 911
+  },
+  {
+   "name": "Skydive Finland",
+   "dz_id": 11491
+  },
+  {
+   "name": "Skydive Flanders - Moorsele",
+   "dz_id": 5225
+  },
+  {
+   "name": "Skydive Flanders - Schaffen",
+   "dz_id": 5215
+  },
+  {
+   "name": "Skydive Flanders - Zwartberg",
+   "dz_id": 3993
+  },
+  {
+   "name": "Skydive Gananoque",
+   "dz_id": 352
+  },
+  {
+   "name": "Skydive GB Parachute Club",
+   "dz_id": 8144
+  },
+  {
+   "name": "Skydive Georgia",
+   "dz_id": 18
+  },
+  {
+   "name": "Skydive Hibaldstow",
+   "dz_id": 2933
+  },
+  {
+   "name": "Skydive Houston",
+   "dz_id": 3563
+  },
+  {
+   "name": "Skydive Indianapolis",
+   "dz_id": 36
+  },
+  {
+   "name": "Skydive Ireland",
+   "dz_id": 10864
+  },
+  {
+   "name": "Skydive Jurien Bay",
+   "dz_id": 193
+  },
+  {
+   "name": "Skydive KSA",
+   "dz_id": 16762
+  },
+  {
+   "name": "Skydive Langar",
+   "dz_id": 531
+  },
+  {
+   "name": "Skydive Lux",
+   "dz_id": 16812
+  },
+  {
+   "name": "Skydive Madrid",
+   "dz_id": 16231
+  },
+  {
+   "name": "Skydive Midwest",
+   "dz_id": 359
+  },
+  {
+   "name": "Skydive Milwaukee / Sky Knights SPC",
+   "dz_id": 11651
+  },
+  {
+   "name": "Skydive Monroe",
+   "dz_id": 261
+  },
+  {
+   "name": "Skydive Mountain City",
+   "dz_id": 12061
+  },
+  {
+   "name": "Skydive NEPA",
+   "dz_id": 12251
+  },
+  {
+   "name": "Skydive Netheravon",
+   "dz_id": 398
+  },
+  {
+   "name": "Skydive New England",
+   "dz_id": 2921
+  },
+  {
+   "name": "Skydive Northstar LLC",
+   "dz_id": 13261
+  },
+  {
+   "name": "Skydive Operations Demo",
+   "dz_id": 223
+  },
+  {
+   "name": "Skydive Oppdal",
+   "dz_id": 11984
+  },
+  {
+   "name": "Skydive Orange",
+   "dz_id": 390
+  },
+  {
+   "name": "Skydive Oslo",
+   "dz_id": 9094
+  },
+  {
+   "name": "Skydive Panama City",
+   "dz_id": 2133
+  },
+  {
+   "name": "Skydive Paraclete XP",
+   "dz_id": 125
+  },
+  {
+   "name": "Skydive Pennsylvania",
+   "dz_id": 3293
+  },
+  {
+   "name": "Skydive Perris School",
+   "dz_id": 99
+  },
+  {
+   "name": "Skydive pharoas",
+   "dz_id": 16082
+  },
+  {
+   "name": "Skydive Philadelphia",
+   "dz_id": 51
+  },
+  {
+   "name": "Skydive Pretoria",
+   "dz_id": 8111
+  },
+  {
+   "name": "Skydive Puerto Rico",
+   "dz_id": 4843
+  },
+  {
+   "name": "Skydive Puerto Varas",
+   "dz_id": 14542
+  },
+  {
+   "name": "Skydive Puerto Varas",
+   "dz_id": 16742
+  },
+  {
+   "name": "Skydive Raleigh",
+   "dz_id": 14056
+  },
+  {
+   "name": "Skydive Rotterdam “The Flying Dutchmen”",
+   "dz_id": 6544
+  },
+  {
+   "name": "Skydive San Diego",
+   "dz_id": 3393
+  },
+  {
+   "name": "Skydive Sebastian",
+   "dz_id": 396
+  },
+  {
+   "name": "Skydive Seneca Lake",
+   "dz_id": 13926
+  },
+  {
+   "name": "SKYDIVE SKYDOWN",
+   "dz_id": 14601
+  },
+  {
+   "name": "Skydive Skylark",
+   "dz_id": 16241
+  },
+  {
+   "name": "Skydive Skåne",
+   "dz_id": 6444
+  },
+  {
+   "name": "Skydive South Africa",
+   "dz_id": 16042
+  },
+  {
+   "name": "Skydive South Boston",
+   "dz_id": 8301
+  },
+  {
+   "name": "Skydive Spain",
+   "dz_id": 2351
+  },
+  {
+   "name": "Skydive STL",
+   "dz_id": 8171
+  },
+  {
+   "name": "Skydive Suffolk",
+   "dz_id": 1421
+  },
+  {
+   "name": "Skydive Sussex",
+   "dz_id": 57
+  },
+  {
+   "name": "Skydive Sweden",
+   "dz_id": 3373
+  },
+  {
+   "name": "Skydive SWOOP",
+   "dz_id": 13011
+  },
+  {
+   "name": "Skydive Tecumseh",
+   "dz_id": 7
+  },
+  {
+   "name": "Skydive Telemark",
+   "dz_id": 13298
+  },
+  {
+   "name": "Skydive Tennessee",
+   "dz_id": 15
+  },
+  {
+   "name": "Skydive the Falls",
+   "dz_id": 6891
+  },
+  {
+   "name": "Skydive the Gulf",
+   "dz_id": 8281
+  },
+  {
+   "name": "Skydive the Ranch",
+   "dz_id": 3451
+  },
+  {
+   "name": "Skydive The Rock",
+   "dz_id": 861
+  },
+  {
+   "name": "Skydive The Volcano",
+   "dz_id": 13686
+  },
+  {
+   "name": "Skydive the Wasatch",
+   "dz_id": 48
+  },
+  {
+   "name": "Skydive Toronto Inc",
+   "dz_id": 1111
+  },
+  {
+   "name": "Skydive Twin Cities",
+   "dz_id": 416
+  },
+  {
+   "name": "Skydive Tønsberg",
+   "dz_id": 551
+  },
+  {
+   "name": "Skydive Utah",
+   "dz_id": 385
+  },
+  {
+   "name": "Skydive Viborg",
+   "dz_id": 7201
+  },
+  {
+   "name": "Skydive Viken",
+   "dz_id": 6693
+  },
+  {
+   "name": "Skydive Voss",
+   "dz_id": 1911
+  },
+  {
+   "name": "Skydive West Plains",
+   "dz_id": 2661
+  },
+  {
+   "name": "Skydive Windy City",
+   "dz_id": 12691
+  },
+  {
+   "name": "Skydive Zeeland",
+   "dz_id": 5854
+  },
+  {
+   "name": "SkydiveKC",
+   "dz_id": 621
+  },
+  {
+   "name": "SkydiveTC",
+   "dz_id": 14231
+  },
+  {
+   "name": "SkyFest India",
+   "dz_id": 16292
+  },
+  {
+   "name": "Skyhigh India",
+   "dz_id": 15692
+  },
+  {
+   "name": "Smoky Mountain Skydive",
+   "dz_id": 14631
+  },
+  {
+   "name": "Start Skydiving, LLC",
+   "dz_id": 70
+  },
+  {
+   "name": "Test dropzone",
+   "dz_id": 10341
+  },
+  {
+   "name": "Texas Skydiving",
+   "dz_id": 2401
+  },
+  {
+   "name": "The Banks Wedding",
+   "dz_id": 14941
+  },
+  {
+   "name": "The Skydive School",
+   "dz_id": 13071
+  },
+  {
+   "name": "Troms fallskjermklubb",
+   "dz_id": 14682
+  },
+  {
+   "name": "Ultimate Skydiving Adventures",
+   "dz_id": 12431
+  },
+  {
+   "name": "USPA",
+   "dz_id": 12711
+  },
+  {
+   "name": "Virginia Skydiving Center",
+   "dz_id": 5932
+  },
+  {
+   "name": "Viva Skydive",
+   "dz_id": 13936
+  },
+  {
+   "name": "Wisconsin Skydiving Center",
+   "dz_id": 43
+  },
+  {
+   "name": "WNYSkydiving",
+   "dz_id": 257
+  },
+  {
+   "name": "World Championships 2024",
+   "dz_id": 14211
+  },
+  {
+   "name": "YUU Skydive",
+   "dz_id": 11551
+  }
+ ]
+}

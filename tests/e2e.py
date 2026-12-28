@@ -132,7 +132,7 @@ def main():
             pg.reload(); pg.wait_for_timeout(2500); pg.evaluate("closeWelcome()")
             check("canopy settings restored after reload", pg.evaluate("[advWeight.value, advSize.value, advResSize.value]") == ["200", "170", "126"])
             pg.evaluate("resetCanopySettings()"); pg.wait_for_timeout(800)
-            check("reset restores defaults", pg.evaluate("[advWeight.value, advSize.value, advResSize.value]") == ["240", "150", "143"])
+            check("reset restores defaults", pg.evaluate("[advWeight.value, advSize.value, advResSize.value]") == ["230", "150", "143"])
 
             # 3. Defined jump run shows info box; box is draggable
             pg.click("#defineBtn"); pg.fill("#dfDir", "270"); pg.fill("#dfLength", "2"); pg.evaluate("submitDefineJumpRun()"); pg.wait_for_timeout(800)

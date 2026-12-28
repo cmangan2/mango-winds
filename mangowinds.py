@@ -775,7 +775,7 @@ def om_field_groups(m):
     extra = OM_EXTRA_LEVELS.get(m, [])
     if extra:
         kinds = ("windspeed", "winddirection", "geopotential_height") if base else ("windspeed", "winddirection")
-        groups.append([f"{k}_{l}hPa" for l in extra for k in kinds])
+        groups.append([f"{k}_{l}hPa" for l in extra for k in kinds] + ([] if base else ["wind_gusts_10m"]))
     return groups
 
 
@@ -797,7 +797,7 @@ def om_client_plan(lat, lon, hour_offset):
 
 _OM_CLIENT_FIELDS = set(OM_WIND_FIELDS + OM_WIND_FIELDS2 + OM_TEMP_FIELDS + OM_HEIGHT_FIELDS
                         + [f"{k}_{l}hPa" for l in (800, 750, 650) for k in ("windspeed", "winddirection", "geopotential_height")]
-                        + OM_CLOUD_FIELDS.split(","))
+                        + ["wind_gusts_10m"] + OM_CLOUD_FIELDS.split(","))
 
 
 def _om_field_range(f):
@@ -1392,13 +1392,17 @@ def format_winds(data, hour, lat=0, lon=0):
         }
         # Surface gusts (10 m) from the models that fetch them (the base model, GFS): the forecast fallback when
         # there's no METAR (no station, or a forecast hour). /data replaces it with the METAR's gust when it uses one.
-        gusts = []
-        for mh in models_h.values():
+        # GFS fetches it with its temperatures; HRRR, HRDPS and ICON in their extra-levels call (room left there,
+        # so no extra API call); ECMWF has no room. Shown = the models' average (GFS alone tends to run high).
+        gusts = {}
+        for mname, mh in models_h.items():
             g_arr = mh.get("wind_gusts_10m") or []
             if hour < len(g_arr) and g_arr[hour] is not None:
-                gusts.append(float(g_arr[hour]))
+                gusts[mname] = float(g_arr[hour])
         if gusts:
-            result[0]["gust"] = round(max(gusts), 1)
+            result[0]["gust"] = round(sum(gusts.values()) / len(gusts), 1)
+            result[0]["gust_max"] = round(max(gusts.values()), 1)
+            result[0]["gust_models"] = {k: round(v, 1) for k, v in gusts.items()}
             result[0]["gust_source"] = "models"
 
         # Compute confidence scores for canopy (0-3k) and freefall (4k-14k) layers

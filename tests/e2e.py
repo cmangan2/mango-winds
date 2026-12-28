@@ -210,6 +210,9 @@ def main():
             pg.evaluate("load()"); pg.wait_for_timeout(1500)
             t = pg.evaluate(sfc_txt)
             check("wind widget: no station -> forecast gust marked ≈G", "≈G18 kt" in t, t)
+            dl = pg.evaluate("[(magDecl=-14.23, declLabel()), (magDecl=3.1, declLabel()), (magDecl=0, declLabel())]")
+            pg.evaluate("load()"); pg.wait_for_timeout(1200)
+            check("declination shows sign and direction", dl == ["−14.2° W", "+3.1° E", "0°"], dl)
 
             # ■ Stop Tracking stops every plane in one tap (no popup); 🧹 clears everything added to the map
             mk_planes = """(() => { ['N1AAA','N2BBB'].forEach(t => { trackedPlanes[t] = { color:'#00d4ff', trail:[], trailMeta:[], history:[],

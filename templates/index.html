@@ -14,10 +14,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow+Condensed:wght@300;400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.3/dist/leaflet.css">
-<meta name="app-version" content="4.6.54">
+<meta name="app-version" content="4.6.55">
 <script>
 try {
-    const CURRENT_VERSION = "4.6.54";
+    const CURRENT_VERSION = "4.6.55";
     const cached = localStorage.getItem("mwh-version");
     if (cached && cached !== CURRENT_VERSION) {
         localStorage.setItem("mwh-version", CURRENT_VERSION);
@@ -186,16 +186,16 @@ select:focus { border-color: var(--accent); }
 .alt-section-title { font-size: 0.64rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin: 10px 0 4px; }
 .alt-section-title.upper { color: var(--freefall); }
 .alt-section-title.lower { color: var(--canopy); }
-.wind-card { display: grid; grid-template-columns: 62px 26px 1fr 1fr 1fr 44px; align-items: center; gap: 4px; padding: 6px 10px; margin: 2px 0; border-radius: 6px; background: var(--card-alt); border: 1px solid transparent; transition: border-color 0.15s; font-family: 'Share Tech Mono', monospace; font-size: 0.78rem; }
+.wind-card { display: grid; grid-template-columns: var(--wc-cols, 66px 20px 62px 44px 42px 34px); justify-content: space-between; align-items: center; gap: 4px; padding: 6px 10px; margin: 2px 0; border-radius: 6px; background: var(--card-alt); border: 1px solid transparent; transition: border-color 0.15s; font-family: 'Share Tech Mono', monospace; font-size: 0.92rem; }
 .wind-card:hover { border-color: var(--border); }
 .wind-card.upper { background: rgba(255,170,0,0.06); }
 .wind-card.upper .alt { color: var(--freefall); opacity: 0.75; }
-.wind-card .alt { color: var(--muted); font-size: 0.7rem; white-space: nowrap; }
+.wind-card .alt { color: var(--muted); font-size: 0.82rem; white-space: nowrap; }
 .wind-card:not(.upper) .alt { color: var(--canopy); opacity: 0.85; }
-.wind-card .speed { text-align: right; font-weight: bold; }
-.wind-card .dir { color: var(--muted); font-size: 0.72rem; text-align: right; }
-.wind-card .temp { color: var(--muted); font-size: 0.68rem; text-align: right; }
-.wind-card .agree { font-size: 0.65rem; font-weight: bold; text-align: center; letter-spacing: 0.04em; }
+.wind-card .speed { text-align: center; font-weight: bold; white-space: nowrap; }
+.wind-card .dir { color: var(--muted); font-size: 0.85rem; text-align: center; white-space: nowrap; }
+.wind-card .temp { color: var(--muted); font-size: 0.85rem; text-align: center; white-space: nowrap; }
+.wind-card .agree { font-size: 0.78rem; font-weight: bold; text-align: center; letter-spacing: 0.04em; }
 .dot-green { color: var(--green); }
 .dot-orange { color: var(--orange); }
 .dot-red { color: var(--red); }
@@ -1788,13 +1788,13 @@ async function load(){
         let html='';
         const alts=Object.keys(d.winds).map(Number).sort((a,b)=>a-b);
         html+=`<div class="alt-section-title lower">Surface & Low</div>`;
-        const hdr = (txt, align='right') => `<span style="font-size:0.62rem;color:var(--muted);text-align:${align};display:block">${txt}</span>`;
+        const hdr = (txt, align='right') => `<span style="font-size:0.7rem;color:var(--muted);text-align:${align};display:block">${txt}</span>`;
         html+=`<div class="wind-card" style="border-bottom:1px solid var(--border);padding:2px 10px;margin-bottom:2px">
             ${hdr('ALT','left')}
-            ${hdr('DIR','left')}
-            ${hdr('AVG','right')}
-            ${hdr('HDG','right')}
-            ${hdr('TMP','right')}
+            ${hdr('DIR','center')}
+            ${hdr('AVG','center')}
+            ${hdr('HDG','center')}
+            ${hdr('TMP','center')}
             ${hdr('AGREE','center')}
         </div>`;
         let lastGroup='low';
@@ -1803,7 +1803,7 @@ async function load(){
             if (group==='high'&&lastGroup==='low'){ html+=`<div class="alt-section-title upper">Upper Winds</div>`; lastGroup='high'; }
             const blowTo=(w.direction+180)%360, cls=colorClass(w.speed);
             const clsColor=cls==='dot-green'?'var(--green)':cls==='dot-orange'?'var(--orange)':'var(--red)';
-            const svgArrow=`<svg width="16" height="16" viewBox="0 0 16 16" style="display:inline-block;vertical-align:middle;transform:rotate(${blowTo}deg)"><polygon points="8,1 11,13 8,11 5,13" fill="${clsColor}"/></svg>`;
+            const svgArrow=`<svg width="18" height="18" viewBox="0 0 16 16" style="display:inline-block;vertical-align:middle;transform:rotate(${blowTo}deg)"><polygon points="8,1 11,13 8,11 5,13" fill="${clsColor}"/></svg>`;
             const altLabel=a===0?'SFC':`${a.toLocaleString()} ft`;
             const tf=w.temp_f; let tempStr='', tempColor='var(--muted)';
             if (tf!==null&&tf!==undefined){

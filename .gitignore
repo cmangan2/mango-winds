@@ -6,6 +6,7 @@ __pycache__/
 !package.json
 !static/*.json
 !burble_dropzones.json
+!dz_websites.json
 winds_cache.json
 user_dropzones.txt
 pending_dropzones.txt

@@ -481,6 +481,28 @@ def burble_match(dz_name):
     return None
 
 
+WEBSITES_FILE = os.environ.get("WEBSITES_FILE", os.path.join(os.path.dirname(os.path.abspath(__file__)), "dz_websites.json"))
+
+
+def load_dz_websites(path=WEBSITES_FILE):
+    """{our DZ name: home page URL} from dz_websites.json; only http(s) URLs are kept."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            raw = (json.load(f) or {}).get("websites") or {}
+    except Exception as e:
+        print(f"DZ websites: not loaded ({e})")
+        return {}
+    return {k: v for k, v in raw.items() if isinstance(v, str) and re.match(r"^https?://[^\s\"'<>]+$", v)}
+
+
+DZ_WEBSITES = load_dz_websites()
+
+
+def dz_website_links():
+    """{our DZ name: home page} for the DZs in the current list."""
+    return {name: DZ_WEBSITES[name] for name in DROPZONES if name in DZ_WEBSITES}
+
+
 def burble_links():
     """{our DZ name: Burble manifest URL} for every DZ with a match."""
     out = {}
@@ -3971,7 +3993,7 @@ def index():
     # Pass only lat/lon to frontend (strip ICAO)
     dz_frontend = {k: (v[0], v[1]) for k, v in DROPZONES.items()}
     is_dev = os.environ.get("ENV", "production") == "dev"
-    resp = make_response(render_template("index.html", dz=dz_frontend, dz_aliases=DZ_ALIASES, is_dev=is_dev, burble=burble_links()))
+    resp = make_response(render_template("index.html", dz=dz_frontend, dz_aliases=DZ_ALIASES, is_dev=is_dev, burble=burble_links(), websites=dz_website_links()))
     if not request.cookies.get(VISITOR_COOKIE):
         # anonymous random id, only used to count each device once per DZ per day on /stats
         resp.set_cookie(VISITOR_COOKIE, secrets.token_urlsafe(12), max_age=2 * 365 * 86400,

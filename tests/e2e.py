@@ -355,7 +355,7 @@ def main():
                 pg.route("https://api.open-meteo.com/**", fake_om)
                 pg.evaluate("load()"); pg.wait_for_timeout(2500)
                 label = pg.inner_text("#utcLabel")
-                check("server out of forecasts: this device fetches Open-Meteo itself (17 calls)", len(om_calls) == 17 and "fetched by this device" in label, f"{len(om_calls)} calls {sorted(set(urllib.parse.parse_qs(urllib.parse.urlparse(u).query)['models'][0] for u in om_calls))}, {label!r}")
+                check("server out of forecasts: this device fetches Open-Meteo itself (18 calls: 17 + clouds)", len(om_calls) == 18 and "fetched by this device" in label, f"{len(om_calls)} calls {sorted(set(urllib.parse.parse_qs(urllib.parse.urlparse(u).query)['models'][0] for u in om_calls))}, {label!r}")
                 check("phone-fetched winds drawn (circle, no failure banner)", pg.evaluate("!!canopyCircleShifted && !document.getElementById('loadFailBanner')"))
                 n0 = len(om_calls); pg.evaluate("load()"); pg.wait_for_timeout(1500)
                 check("reload within 30 min reuses this device's copy (no new Open-Meteo calls)", len(om_calls) == n0, f"{len(om_calls) - n0} new")

@@ -14,10 +14,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow+Condensed:wght@300;400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.3/dist/leaflet.css">
-<meta name="app-version" content="4.6.48">
+<meta name="app-version" content="4.6.49">
 <script>
 try {
-    const CURRENT_VERSION = "4.6.48";
+    const CURRENT_VERSION = "4.6.49";
     const cached = localStorage.getItem("mwh-version");
     if (cached && cached !== CURRENT_VERSION) {
         localStorage.setItem("mwh-version", CURRENT_VERSION);
@@ -351,7 +351,7 @@ select:focus { border-color: var(--accent); }
             <div class="wc-section"><div class="wc-icon" style="color:var(--canopy)">&#9675;</div><div><div class="wc-title">Canopy Circle</div><div class="wc-text">The <b>dashed white circle</b> is a <b>1,200 ft pattern-start circle</b> at the DZ center. The <b>green circle</b> is how far out you can open (3,000 ft by default) and still fly back to reach the edge of that circle at <b>1,000 ft</b> to start your pattern. Wind stretches it toward the upwind side and squeezes it on the downwind side; in strong wind the downwind end is cut flat along a line tangent to the white circle. <b>Hover</b> (desktop) or <b>tap</b> (phone) the green edge to see the canopy settings and wind behind it. The <b>dashed green polygon</b> inside it is your <b>reserve range</b>: opening at 2,000 ft and reaching the same circle at 500 ft. It starts with a PD Optimum 143 at a 2.2:1 glide (change the reserve size/type in Canopy Settings, or hide it); the other reserve flight numbers are estimates. Tap its edge for the reserve details.</div></div></div>
             <div class="wc-section"><div class="wc-icon" style="color:var(--muted)">&#x2699;&#xFE0F;</div><div><div class="wc-title">Canopy Settings</div><div class="wc-text">Tap <b>Canopy Settings</b> and enter <b>canopy size, exit weight, type</b>, opening altitude and (optionally) a known glide ratio. Add your <b>reserve</b> size and type too. The circle, flight time and descent rate update to match your gear. Your settings are <b>saved on this device</b> and kept through app updates; <b>Reset to defaults</b> clears them.</div></div></div>
             <div class="wc-section"><div class="wc-icon" style="color:var(--accent)">&#x1F4CA;</div><div><div class="wc-title">Winds by Altitude</div><div class="wc-text">Each row blends <b>GFS, ICON, HRRR, HRDPS and ECMWF</b>, weighted toward the models that agree. The <b>Agree</b> column shows how closely they match. <b>Surface</b> uses the live <b>METAR</b> for the current hour when your DZ has a station. Every altitude always shows a direction. When the wind is light and uncertain (a calm or variable METAR, or models that disagree, under 8 kt) the direction is still the weighted model average, marked <b>≈</b> (about) as an estimate. All directions and headings in the app (winds, METAR, jump run, plane heading, landing pattern) are <b>magnetic</b>, corrected for the DZ&rsquo;s magnetic variation (shown under Model Agreement), and headings you type are read as magnetic. Tap <b>Hide</b> to collapse the table. If the winds can&rsquo;t be loaded (the weather service is busy or you&rsquo;re offline), a red banner over the map says so and retries automatically after about a minute; tap it to retry right away. On days when the app&rsquo;s server has used up its free weather-data allowance (it shares it with other apps), your device fetches the forecast itself and the time label shows <b>&#x1F4F1; fetched by this device</b>.</div></div></div>
-            <div class="wc-section"><div class="wc-icon" style="color:var(--freefall)">&#x1F4A8;</div><div><div class="wc-title">Wind Widget</div><div class="wc-text">The <b>Freefall / Canopy / Surface</b> widget shows drift and wind at a glance. <b>Freefall</b> gives drift for a <b>freefly</b> skydive (45 s of freefall) and a <b>belly</b> skydive (60 s). Tap an item for live <b>wind particles</b> on the map. Press and drag anywhere on the widget to move it out of the way. Reopen the widget with the &#x1F4A8; button in the header.</div></div></div>
+            <div class="wc-section"><div class="wc-icon" style="color:var(--freefall)">&#x1F4A8;</div><div><div class="wc-title">Wind Widget</div><div class="wc-text">The <b>Freefall / Canopy / Surface</b> widget shows drift and wind at a glance. <b>Freefall</b> gives drift for a <b>freefly</b> skydive (45 s of freefall) and a <b>belly</b> skydive (60 s). <b>Surface</b> shows the wind and, under it, the <b>gusts</b> (<b>G</b>): from the nearest METAR station for the current hour (&ldquo;no gusts&rdquo; when it reports none), otherwise the GFS forecast gust, marked <b>≈G</b> (forecast hours, or a DZ without a station). Tap an item for live <b>wind particles</b> on the map. Press and drag anywhere on the widget to move it out of the way. Reopen the widget with the &#x1F4A8; button in the header.</div></div></div>
             <div class="wc-section"><div class="wc-icon" style="color:#fff">&#x270F;&#xFE0F;</div><div><div class="wc-title">Jump Run</div><div class="wc-text"><b>Draw</b> a jump run by dragging on the map, <b>Suggest</b> one (the heading starts into the <b>average wind from the ground to 6,000 ft</b>, so the run lines up with where canopies can fly, high openings included; free-fall drift still comes from the 4,000&ndash;14,000 ft winds, and the run is shifted sideways if needed so the landings stay centered; enter a heading and it finds the longest run that keeps every landing inside the green circle with a margin of 10% upwind, 15% crosswind and 45% on the downwind side; its Prior/Past and Offset are snapped to the nearest 0.1 mi so they&rsquo;re easy to call out), or <b>Define</b> one: enter heading, <b>Prior/Past</b> (distance from the DZ center along that heading) and <b>Offset</b> (N/S/E/W &mdash; pick the direction closest to perpendicular to the run), plus length. A box at the start (tap and drag it to move it out of the way) shows heading, prior/past, offset, estimated ground speed and recommended jumper separation (1,500 ft of ground distance between groups, converted to seconds). The shaded <b>orange box</b> beside the run is where jumpers open: its near edge is <b>40 s</b> of freefall drift, its far edge <b>65 s</b>, and the dashed line down the middle (52.5 s) is where the numbered jumper boxes land. <b>Replay</b> animates the exits and freefall drift; <b>Clear</b> removes it. Jump runs are not saved.</div></div></div>
             <div class="wc-section"><div class="wc-icon" style="color:#ff8c1a">&#x1F4CB;</div><div><div class="wc-title">Burble Manifest</div><div class="wc-text">If your dropzone runs its manifest on <b>Burble</b>, a <b>&#x1F4CB; Burble Manifest</b> button appears in the panel (under Fetch Plane Data). Tap it to open the DZ&rsquo;s public manifest board (loads, slots, call times) in a new tab. Dropzones are matched to Burble by name, so a DZ that isn&rsquo;t on Burble (or whose name doesn&rsquo;t clearly match) has no button.</div></div></div>
             <div class="wc-section"><div class="wc-icon" style="color:var(--red)">&#x1F9F9;</div><div><div class="wc-title">Clear Screen</div><div class="wc-text">The <b>&#x1F9F9; Clear Screen</b> button at the bottom of the panel (under Canopy Settings) removes everything added to the map in one tap: plane tracking and trails, last loads and fetched plane data, the jump run, the landing pattern, drawings and wind particles. The winds and canopy circles stay.</div></div></div>
@@ -1860,6 +1860,17 @@ function dirArrowSvg(deg, color){
     return `<svg width="28" height="28" viewBox="0 0 16 16" style="display:block;margin:0 auto;transform:rotate(${blowTo}deg)"><polygon points="8,1 11,13 8,11 5,13" fill="${color}"/></svg>`;
 }
 
+// Surface gusts under the speed in the wind widget: the METAR station's gust for the current hour (or "no gusts"
+// when it reports none), otherwise the models' forecast gust, marked ≈G.
+function surfaceGustHtml(sfc){
+    if (!sfc) return "";
+    const g = sfc.gust;
+    if (g == null) return sfc.gust_source === "metar" ? `<br><span style="color:var(--muted);font-size:0.68rem">no gusts</span>` : "";
+    const c = colorClass(g), col = c === 'dot-green' ? 'var(--green)' : c === 'dot-orange' ? 'var(--orange)' : 'var(--red)';
+    const est = sfc.gust_source === "metar" ? "" : "≈";   // ≈ = forecast (the app's mark for estimates), not observed
+    return `<br><span style="color:var(--muted)">${est}G</span><span style="color:${col};font-weight:bold">${Math.round(g)} kt</span>`;
+}
+
 function updateWindSummary(d){
     const ws = document.getElementById("windSummary");
     if (!ws) return;
@@ -1872,7 +1883,10 @@ function updateWindSummary(d){
     const sfc = d.winds && d.winds[0];
     if (sfc) {
         document.getElementById("wsSurfaceArrow").innerHTML = dirArrowSvg(sfc.direction, "var(--accent)");
-        document.getElementById("wsSurfaceVal").textContent = sfc.speed.toFixed(1) + " kt";
+        const sv = document.getElementById("wsSurfaceVal");
+        sv.innerHTML = sfc.speed.toFixed(1) + " kt" + surfaceGustHtml(sfc);
+        sv.title = sfc.gust_source === "metar" ? (sfc.gust != null ? `Gusts ${sfc.gust} kt reported by the METAR station` : "The METAR station reports no gusts")
+                 : sfc.gust != null ? `Forecast gusts ${sfc.gust} kt (GFS model; no station observation for this hour)` : "";
     }
     if (window._setWindState) {
         // freefall.direction is drift-to, already a TO direction

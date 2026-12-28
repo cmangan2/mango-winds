@@ -24,6 +24,7 @@ def mk(w10, w80, lv):
     for k, v in (("windspeed_10m", w10[0]), ("winddirection_10m", w10[1]), ("windspeed_80m", w80[0]),
                  ("winddirection_80m", w80[1]), ("temperature_2m", 15)):
         h[k] = [v] * 72
+    h["wind_gusts_10m"] = [18] * 72
     for l in (1000, 975, 950, 925, 850, 700, 600, 500):
         sp, d = lv.get(l, (12, 250))
         h[f"windspeed_{l}hPa"] = [sp] * 72; h[f"winddirection_{l}hPa"] = [d] * 72; h[f"temperature_{l}hPa"] = [10] * 72
@@ -35,7 +36,8 @@ B = mk((1, 256), (1, 259), {1000: (2, 249), 975: (2, 249), 950: (3, 247), 925: (
 C = mk((3, 214), (3, 216), {1000: (3, 214), 975: (3, 215), 950: (3, 217), 925: (9, 228)})
 _server_forecast = {"fail": False}   # True: the server can't get a forecast (shared free allowance used up)
 m.fetch_forecast = lambda *a: None if _server_forecast["fail"] else {"source": "openmeteo_ensemble", "models": {"gfs_seamless": A, "hrrr_conus": B, "icon_seamless": C}}
-m.fetch_metar = lambda icao: None
+_metar = {"on": None}   # set via /_test/metar: a fake station observation (with or without a gust)
+m.fetch_metar = lambda icao: _metar["on"]
 m.fetch_cloud_data = lambda *a, **k: None
 m.record_api_call = lambda *a, **k: None
 
@@ -53,6 +55,13 @@ m.push_send = _fake_push
 @m.app.route("/_test/sent")
 def _test_sent():
     return m.jsonify(_sent)
+
+@m.app.route("/_test/metar", methods=["POST"])
+def _test_metar():
+    b = m.request.get_json()
+    _metar["on"] = None if b.get("off") else {"wdir": 250.0, "wspd": float(b.get("wspd", 9)), "vrb": False, "gust": b.get("gust"),
+                                             "temp": 10.0, "obs": {"rawOb": "TEST", "wgst": b.get("gust")}}
+    return m.jsonify({"ok": True})
 
 @m.app.route("/_test/server_forecast", methods=["POST"])
 def _test_server_forecast():

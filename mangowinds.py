@@ -520,6 +520,15 @@ def fetch_schulze(lat, lon, hour_offset=0):
         return None
 
 
+def _metar_gust(obs):
+    """The METAR's gust in kt, or None (no gust reported, or unreadable: that never costs the observation)."""
+    try:
+        g = obs.get("wgst")
+        return float(g) if g not in (None, "") else None
+    except (ValueError, TypeError):
+        return None
+
+
 def fetch_metar(icao):
     """Fetch current surface wind from aviationweather.gov METAR API."""
     if not icao:
@@ -555,6 +564,7 @@ def fetch_metar(icao):
                         "wdir": wdir_f,
                         "wspd": wspd_f,
                         "vrb": vrb,
+                        "gust": _metar_gust(obs),
                         "temp": float(temp) if temp is not None else None,
                         "obs": obs,
                     }
@@ -715,6 +725,7 @@ OM_TEMP_FIELDS = [
     "temperature_950hPa","temperature_925hPa",
     "temperature_850hPa","temperature_700hPa",
     "temperature_600hPa","temperature_500hPa",
+    "wind_gusts_10m",   # surface gust forecast: rides along in the base model's temperature call (10 vars = still 1 call)
 ]
 OM_HEIGHT_FIELDS = [
     "geopotential_height_1000hPa","geopotential_height_975hPa",
@@ -790,7 +801,7 @@ _OM_CLIENT_FIELDS = set(OM_WIND_FIELDS + OM_WIND_FIELDS2 + OM_TEMP_FIELDS + OM_H
 
 
 def _om_field_range(f):
-    if f.startswith("windspeed"): return (0, 400)
+    if f.startswith("windspeed") or f.startswith("wind_gusts"): return (0, 400)
     if f.startswith("winddirection"): return (0, 360)
     if f.startswith("geopotential_height"): return (-1000, 30000)
     if f.startswith("temperature") or f.startswith("dewpoint"): return (-100, 70)
@@ -1379,6 +1390,16 @@ def format_winds(data, hour, lat=0, lon=0):
             "color":     color(surf_spd),
             "temp_f":    tc_to_f(temp2m) if temp2m is not None else (tc_to_f(pressure_levels[0][3]) if pressure_levels else None),
         }
+        # Surface gusts (10 m) from the models that fetch them (the base model, GFS): the forecast fallback when
+        # there's no METAR (no station, or a forecast hour). /data replaces it with the METAR's gust when it uses one.
+        gusts = []
+        for mh in models_h.values():
+            g_arr = mh.get("wind_gusts_10m") or []
+            if hour < len(g_arr) and g_arr[hour] is not None:
+                gusts.append(float(g_arr[hour]))
+        if gusts:
+            result[0]["gust"] = round(max(gusts), 1)
+            result[0]["gust_source"] = "models"
 
         # Compute confidence scores for canopy (0-3k) and freefall (4k-14k) layers
         def layer_confidence(low_ft, high_ft):
@@ -2843,8 +2864,12 @@ def _data_response(raw, metar, cloud_raw, lat, lon, hour, hour_offset, icao, cli
                 "temp_f":    round(metar["temp"] * 9/5 + 32) if metar["temp"] is not None else winds[0].get("temp_f"),
                 "calm":      calm,
                 "dir_source": "models" if calm else "metar",
+                # the station's gust (None = no gusts reported); the models' forecast gust kept for reference
+                "gust":      metar.get("gust"),
+                "gust_source": "metar",
+                "model_gust": winds[0].get("gust"),
             }
-            print(f"SFC: using METAR {icao} {metar['wspd']}kt/{metar['wdir']}° temp={metar.get('temp')}°C")
+            print(f"SFC: using METAR {icao} {metar['wspd']}kt/{metar['wdir']}°{' G' + str(metar.get('gust')) if metar.get('gust') else ''} temp={metar.get('temp')}°C")
         else:
             print(f"SFC: METAR unavailable, using Open-Meteo surface")
 

@@ -195,6 +195,22 @@ def main():
                 delete trackedPlanes['N1TEST']; updateMultiPlaneInfoPanel(); return [a, b, c]; })()""")
             exp = pg.evaluate("[String(magDeg(45)).padStart(3,'0') + '°', String(magDeg(0)).padStart(3,'0') + '°']")
             check("plane row shows magnetic heading", exp[0] in row[0] and exp[1] in row[1] and "°" not in row[2], f"{row} expected {exp}")
+            # Surface gusts in the wind widget: METAR gust, "no gusts" from a METAR without one, else the forecast gust (fcst)
+            def post_json(path, body): urllib.request.urlopen(urllib.request.Request(URL + path, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"}))
+            sfc_txt = "document.getElementById('wsSurfaceVal').innerText.replace(/\\s+/g, ' ')"
+            post_json("_test/metar", {"wspd": 9, "gust": 22})
+            pg.evaluate("load()"); pg.wait_for_timeout(1500)
+            t = pg.evaluate(sfc_txt)
+            check("wind widget: METAR gust under the surface wind", t.startswith("9.0 kt") and "G22 kt" in t and "≈" not in t, t)
+            post_json("_test/metar", {"wspd": 9, "gust": None})
+            pg.evaluate("load()"); pg.wait_for_timeout(1500)
+            t = pg.evaluate(sfc_txt)
+            check("wind widget: METAR without gusts says no gusts", "no gusts" in t, t)
+            post_json("_test/metar", {"off": True})
+            pg.evaluate("load()"); pg.wait_for_timeout(1500)
+            t = pg.evaluate(sfc_txt)
+            check("wind widget: no station -> forecast gust marked ≈G", "≈G18 kt" in t, t)
+
             # ■ Stop Tracking stops every plane in one tap (no popup); 🧹 clears everything added to the map
             mk_planes = """(() => { ['N1AAA','N2BBB'].forEach(t => { trackedPlanes[t] = { color:'#00d4ff', trail:[], trailMeta:[], history:[],
                 marker: L.marker([lat, lon]).addTo(map), trailLine: L.polyline([[lat, lon], [lat+0.01, lon]]).addTo(map),

@@ -204,15 +204,15 @@ def main():
             post_json("_test/metar", {"wspd": 9, "gust": 22})
             pg.evaluate("load()"); pg.wait_for_timeout(1500)
             t = pg.evaluate(sfc_txt)
-            check("wind widget: METAR gust under the surface wind", t.startswith("9.0 kt") and "GS: G22 kt" in t and "FCST: G18 kt" in t, t)
+            check("wind widget: METAR gust under the surface wind", t.startswith("9.0 kt") and "Gnd St: GUST 22 kts" in t and "FCST: GUST 18 kts" in t, t)
             post_json("_test/metar", {"wspd": 9, "gust": None})
             pg.evaluate("load()"); pg.wait_for_timeout(1500)
             t = pg.evaluate(sfc_txt)
-            check("wind widget: METAR without gusts says no gusts, forecast gust still shown", "GS: calm" in t and "FCST: G18 kt" in t, t)
+            check("wind widget: METAR without gusts says no gusts, forecast gust still shown", "Gnd St: calm" in t and "FCST: GUST 18 kts" in t, t)
             post_json("_test/metar", {"off": True})
             pg.evaluate("load()"); pg.wait_for_timeout(1500)
             t = pg.evaluate(sfc_txt)
-            check("wind widget: no station -> only the FCST line", "FCST: G18 kt" in t and "GS:" not in t, t)
+            check("wind widget: no station -> only the FCST line", "FCST: GUST 18 kts" in t and "Gnd St:" not in t, t)
             cols = pg.evaluate("""[[3,15],[9,17],[9,22],[4,18],[12,20]].map(([w,g]) => { const d=document.createElement('div');
                 d.innerHTML = surfaceGustHtml({speed:w, gust:g, gust_source:'metar'}); document.body.appendChild(d);
                 const c = getComputedStyle(d.querySelector('.gust-row span:last-child')).color; d.remove(); return c; })""")

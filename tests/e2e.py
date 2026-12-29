@@ -413,6 +413,12 @@ def main():
                 const mk = () => ({ endpoint: 'https://push.example/toggle', toJSON(){ return { endpoint: this.endpoint, keys: { p256dh: 'x', auth: 'y' } }; } });
                 reg.pushManager.getSubscription = async () => sub; reg.pushManager.subscribe = async () => (sub = sub || mk()); })()""")
             pg.evaluate("openTrackModal()"); pg.wait_for_timeout(800)
+            pg.fill("#planeTail", "509je"); pg.click("#planeTail + datalist + button"); pg.wait_for_timeout(1500)
+            added = pg.evaluate("[[...document.querySelectorAll('#tailListSection [data-tail]')].map(r => r.dataset.tail), document.getElementById('planeTail').value, Object.keys(trackedPlanes)]")
+            bad = pg.evaluate("fetch('/tails',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dz:'X',tail:'<img src=x>'})}).then(r=>r.status)")
+            check("typed tail shows up in the Track Plane list right away (509JE -> N509JE), box cleared; junk rejected",
+                  "N509JE" in added[0] and added[1] == "" and "N509JE" in added[2] and bad == 400, f"{added} {bad}")
+            pg.evaluate("stopTrackingTail('N509JE')")
             seq = [pg.inner_text("#alertToggle")]
             for _ in range(3):
                 pg.click("#alertToggle"); pg.wait_for_timeout(600); seq.append(pg.inner_text("#alertToggle"))

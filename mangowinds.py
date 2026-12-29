@@ -2456,9 +2456,13 @@ def tails():
     # POST — record a tail number for a DZ
     data = request.json
     dz_name = data.get("dz", "").strip()
-    tail = data.get("tail", "").strip().upper()
+    tail = re.sub(r"\s+", "", data.get("tail", "")).upper()
+    if re.fullmatch(r"[0-9][0-9A-Z]{0,4}", tail):
+        tail = "N" + tail          # US tail typed without the N (same rule as the page's normTail)
     if not dz_name or not tail:
         return jsonify({"error": "dz and tail required"}), 400
+    if not re.fullmatch(r"[A-Z0-9-]{2,10}", tail):
+        return jsonify({"error": "not a tail number"}), 400
 
     tails = _tails_log.get(dz_name, [])
     # Move to front if already exists, otherwise prepend

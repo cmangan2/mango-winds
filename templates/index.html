@@ -14,10 +14,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow+Condensed:wght@300;400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.3/dist/leaflet.css">
-<meta name="app-version" content="4.6.65">
+<meta name="app-version" content="4.6.66">
 <script>
 try {
-    const CURRENT_VERSION = "4.6.65";
+    const CURRENT_VERSION = "4.6.66";
     const cached = localStorage.getItem("mwh-version");
     if (cached && cached !== CURRENT_VERSION) {
         localStorage.setItem("mwh-version", CURRENT_VERSION);
@@ -187,6 +187,9 @@ select:focus { border-color: var(--accent); }
 .alt-section-title.upper { color: var(--freefall); }
 .alt-section-title.lower { color: var(--canopy); }
 .wind-card { display: grid; grid-template-columns: var(--wc-cols, 66px 20px 62px 44px 42px 34px); justify-content: space-between; align-items: center; gap: 4px; padding: 6px 10px; margin: 2px 0; border-radius: 6px; background: var(--card-alt); border: 1px solid transparent; transition: border-color 0.15s; font-family: 'Share Tech Mono', monospace; font-size: 0.92rem; }
+.leaflet-control.sponsor-logo { clear: none; margin-left: 8px; background: none; border: none; box-shadow: none; line-height: 0; -webkit-tap-highlight-color: transparent; }
+.sponsor-logo img { width: 128px; height: auto; display: block; filter: drop-shadow(0 1px 3px rgba(0,0,0,0.7)); }
+@media (min-width: 900px) { .sponsor-logo img { width: 160px; } }
 .gust-row { display: flex; justify-content: center; gap: 4px; margin-top: 3px; font-size: 0.74rem; white-space: nowrap; line-height: 1.25; }
 .gust-row:first-child { margin-top: 5px; }
 .gust-lbl { color: var(--muted); font-size: 0.68rem; letter-spacing: 0; min-width: 34px; text-align: right; }
@@ -2522,6 +2525,11 @@ function initMap(){
     map=L.map('map',{zoomSnap:0.25,zoomDelta:0.25,wheelPxPerZoomLevel:120}).setView([lat,lon],9);
     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{attribution:'Tiles © Esri'}).addTo(map);
     map.on('move zoom resize',updateAllPlaneArrows);
+    // DZ partner logo (top left, beside the zoom buttons), shown only for its dropzone by updateSponsorLogo()
+    const SponsorCtl = L.Control.extend({ options: { position: 'topleft' }, onAdd(){
+        const a = L.DomUtil.create('a', 'sponsor-logo'); a.id = 'sponsorLogo'; a.target = '_blank'; a.rel = 'noopener'; a.style.display = 'none';
+        a.innerHTML = '<img alt="">'; L.DomEvent.disableClickPropagation(a); L.DomEvent.disableScrollPropagation(a); return a; } });
+    new SponsorCtl().addTo(map); updateSponsorLogo();
     map.on('mousedown',onMapMouseDown);
     map.on('mousemove',onMapMouseMove);
     map.on('mouseup',onMapMouseUp);
@@ -4320,7 +4328,18 @@ function updateFavStar(){
     b.title = on ? "Remove this dropzone from your favorites" : "Add this dropzone to your favorites (listed first)";
 }
 // 📋 Burble Manifest: shown only for a DZ with a Burble board (follows every DZ change, like the ☆)
+// Partner logos per dropzone: tap opens their site in a new tab. Zephyrhills: Sunshine Factory, their gear store (Chris).
+const DZ_SPONSORS = {
+    "Skydive City (Zephyrhills, FL)": { url: "https://www.sunshinefactorygear.com/", img: "/static/sunshine_factory.png", name: "Sunshine Factory gear store" },
+};
+function updateSponsorLogo(){
+    const a = document.getElementById("sponsorLogo"); if (!a) return;
+    const sp = DZ_SPONSORS[document.getElementById("dz").value];
+    if (!sp) { a.style.display = "none"; a.removeAttribute("href"); return; }
+    a.href = sp.url; a.title = sp.name; const img = a.querySelector("img"); img.src = sp.img; img.alt = sp.name; a.style.display = "block";
+}
 function updateBurbleBtn(){
+    try { updateSponsorLogo(); } catch(e){}
     const a = document.getElementById("burbleBtn"); if (!a) return;
     const url = BURBLE[document.getElementById("dz").value];
     if (url && /^https:\/\/dzm\.burblesoft\.com\//.test(url)) { a.href = url; a.style.display = "block"; }

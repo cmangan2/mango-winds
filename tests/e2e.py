@@ -218,6 +218,12 @@ def main():
                 const c = getComputedStyle(d.querySelector('.gust-row span:last-child')).color; d.remove(); return c; })""")
             red, ora, wht = pg.evaluate("[getComputedStyle(document.documentElement).getPropertyValue('--red'), getComputedStyle(document.documentElement).getPropertyValue('--orange')]") + ["rgb(255, 255, 255)"]
             check("gust colors: white / orange >16 / red when wind >5 and spread >10", cols[0] == wht and cols[1] != wht and cols[1] == cols[3] and cols[2] != cols[1] and cols[2] != wht and cols[4] == cols[1], cols)
+            pg.select_option("#dz", "Skydive City (Zephyrhills, FL)"); pg.wait_for_timeout(600)
+            sp = pg.evaluate("[getComputedStyle(sponsorLogo).display, sponsorLogo.href, sponsorLogo.target, sponsorLogo.querySelector('img').naturalWidth]")
+            pg.select_option("#dz", "Skydive New England (Lebanon, ME)"); pg.wait_for_timeout(600)
+            sp.append(pg.evaluate("getComputedStyle(sponsorLogo).display"))
+            check("Zephyrhills only: Sunshine Factory logo links to their site in a new tab",
+                  sp[:3] == ["block", "https://www.sunshinefactorygear.com/", "_blank"] and sp[3] > 100 and sp[4] == "none", sp)
             pg.evaluate("openShareModal()"); pg.wait_for_timeout(800)
             qr = pg.evaluate("[getComputedStyle(document.getElementById('shareModal')).display, document.getElementById('shareQr').naturalWidth, document.getElementById('shareUrl').textContent]")
             check("share: 🔗 opens a QR code of the site link", qr[0] == "flex" and qr[1] > 100 and qr[2].startswith("localhost:"), qr)

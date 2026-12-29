@@ -14,10 +14,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow+Condensed:wght@300;400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.3/dist/leaflet.css">
-<meta name="app-version" content="4.6.67">
+<meta name="app-version" content="4.6.68">
 <script>
 try {
-    const CURRENT_VERSION = "4.6.67";
+    const CURRENT_VERSION = "4.6.68";
     const cached = localStorage.getItem("mwh-version");
     if (cached && cached !== CURRENT_VERSION) {
         localStorage.setItem("mwh-version", CURRENT_VERSION);
@@ -2622,13 +2622,18 @@ async function openTrackModal(){
     const m = document.getElementById("trackModal");
     m.style.display = "flex"; m.style.alignItems = "center"; m.style.justifyContent = "center";
     document.getElementById("trackError").style.display = "none";
+    refreshAlertRow();
+    await reloadTailList();
+}
+// (Re)build the plane list in the Track Plane popup from the server
+async function reloadTailList(){
+    if (document.getElementById("trackModal").style.display === "none") return;
     document.getElementById("autoDetectBanner").style.display = "none";
     document.getElementById("trackAllBtn").style.display = "none";
-    refreshAlertRow();
 
     const dz = document.getElementById("dz").value;
     const listEl = document.getElementById("tailListSection");
-    listEl.innerHTML = '<div id="tailListLoading" style="color:var(--muted);font-size:0.8rem;font-family:\'Share Tech Mono\',monospace">Loading planes...</div>';
+    if (!listEl.querySelector("[data-tail]")) listEl.innerHTML = '<div id="tailListLoading" style="color:var(--muted);font-size:0.8rem;font-family:\'Share Tech Mono\',monospace">Loading planes...</div>';
 
     // Fetch registered tails + ADS-B trail cache in parallel
     try {
@@ -3290,14 +3295,22 @@ function hideLastLoad(){
 }
 
 // Start tracking a specific tail (multi-plane aware)
+// US tails typed without the N ("509JE") get it added: no registration prefix starts with a digit without a hyphen
+function normTail(t){
+    t = (t || "").trim().toUpperCase().replace(/\s+/g, "");
+    return /^[0-9][0-9A-Z]{0,4}$/.test(t) ? "N" + t : t;
+}
 async function startTrackingTail(tail){
-    tail = (tail || "").trim().toUpperCase();
+    tail = normTail(tail);
     if (!tail){ document.getElementById("trackError").textContent="Enter a tail number"; document.getElementById("trackError").style.display="block"; return; }
     if (trackedPlanes[tail]){ refreshModalList(); return; }
 
     const dzName = document.getElementById("dz").value;
-    fetch('/tails', { method:'POST', headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({ dz: dzName, tail }) }).catch(()=>{});
+    const inp = document.getElementById("planeTail"); if (inp && normTail(inp.value) === tail) inp.value = "";
+    // Save, then show the new plane in the open list (before, a typed tail was saved and tracked but never
+    // appeared in the list, so it looked like adding failed)
+    fetch('/tails', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ dz: dzName, tail }) })
+        .then(() => { if (!document.querySelector(`#tailListSection [data-tail="${tail}"]`)) reloadTailList(); }).catch(()=>{});
 
     const color = nextTrailColor();
     const state = {

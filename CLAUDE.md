@@ -62,6 +62,7 @@ Accounts + takeoff alerts env: `DATABASE_URL` (Supabase Postgres, use the **pool
 - Side-panel button colors (each has its own border): Draw cyan (accent), Define #cc88ff, Suggested #39ff89, Landing Pattern #ff4f4f, Free Draw #a78bfa, Track #00d4ff, Show Last Load #ffe033, Fetch Plane Data #cc88ff, Burble #ff8c1a, DZ Website #4488ff, Canopy Settings var(--canopy), Clear Screen var(--red), jump-run Replay freefall orange, Clear #ff8c8c.
 
 ## Gotchas
+- Wind widget ✕ = `#windSummaryClose`, a 42 px tap area (`closeWindWidget()`). Phone (< 600 px): opening the drawer (`togglePanel()`, tap or swipe) closes the wind widget, its detail popups and the sky & weather popup (Chris).
 - Leaflet popups/markers on mobile: the bottom drawer (`#panel`) is `position: fixed` with `--drawer-h`; floating UI offsets from it. A "drawer disappears on mobile" report was never reproduced (defensive `healDrawer()` exists).
 - Don't use `localStorage` assumptions in tests without a fresh browser context.
 - Playwright tests: a stale mock server on the same port serves old HTML and gives false failures — restart it (kill by PID, not `pkill`).

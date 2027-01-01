@@ -288,6 +288,11 @@ def main():
                 fire('touchstart', x, y); for (let i = 1; i <= 10; i++) fire('touchmove', x + dx*i/10, y + dy*i/10); fire('touchend', x + dx, y + dy); }"""
             r0 = pg.evaluate(rect); pg.evaluate(swipe, [-15, -200]); r1 = pg.evaluate(rect)
             check("phone: wind summary drags without resizing", r1[2:] == r0[2:] and r1[1] - r0[1] == -200 and r1[0] - r0[0] == -15, f"{r0} -> {r1}")
+            cb = pg.evaluate("(() => { const r = document.getElementById('windSummaryClose').getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; })()")
+            pg.evaluate("document.getElementById('cloudPopup').style.display='block'; if (panelOpen) togglePanel(); togglePanel()"); pg.wait_for_timeout(400)
+            gone = pg.evaluate("[document.getElementById('windSummary').style.display, document.getElementById('cloudPopup').style.display, panelOpen]")
+            check("phone: wind widget ✕ has a big tap area; pulling the panel up clears the widgets", cb[0] >= 40 and cb[1] >= 40 and gone == ["none", "none", True], f"{cb} {gone}")
+            pg.evaluate("togglePanel(); document.getElementById('windSummary').style.display='block'")
             check("phone: drag doesn't open the detail popup", pg.evaluate("canopyBlock.style.display") == "none")
             pg.evaluate(swipe, [0, 0])
             check("phone: tap opens the detail popup", pg.evaluate("canopyBlock.style.display") != "none")

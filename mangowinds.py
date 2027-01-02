@@ -1,4 +1,5 @@
 from flask import Flask, render_template, make_response, jsonify, request, redirect
+import time
 import threading
 import json
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -440,6 +441,141 @@ def burble_links():
         if i:
             out[name] = BURBLE_URL.format(i)
     return out
+
+
+# ── Burble manifest, reformatted for phones ──
+# Burble's public board squeezes 4 load columns onto a phone with scrolling turned off, so plane names, slot
+# counts and jumper names get cut off. /burble_loads fetches the same public data (the board's own JSON call)
+# and the page shows it as scrollable cards. Only for DZs we map to a board (not an open proxy); one shared
+# fetch per board every BURBLE_CACHE_S. The feed needs Burble's session cookie, which its ?dz_id= page sets.
+BURBLE_CACHE_S = 20
+BURBLE_BASE = "https://dzm.burblesoft.com/"
+_burble_cache = {}            # dz_id -> (fetched_ts, cleaned dict)
+_burble_sessions = {}         # dz_id -> requests.Session holding that board's cookie
+_burble_lock = threading.Lock()
+
+
+def _burble_session(dz_id, fresh=False):
+    s = None if fresh else _burble_sessions.get(dz_id)
+    if s is None:
+        old = _burble_sessions.pop(dz_id, None)
+        if old is not None:
+            old.close()
+        s = requests.Session()
+        s.headers["User-Agent"] = "MangoWindHub/1.0 (manifest viewer)"
+        s.get(BURBLE_URL.format(dz_id), timeout=10).close()      # 307 + Set-Cookie, then the board page
+        _burble_sessions[dz_id] = s
+    return s
+
+
+def _burble_fetch_raw(dz_id):
+    body = {"aircraft": "0", "columns": "7", "display_tandem": "1", "display_student": "1", "display_sport": "1",
+            "display_menu": "1", "font_size": "0", "action": "getLoads", "dz_id": str(dz_id),
+            "date_format": "m/d/Y", "acl_application": "Burble DZM"}
+    for attempt in (0, 1):
+        s = _burble_session(dz_id, fresh=attempt == 1)
+        r = s.post(BURBLE_BASE + "ajax_dzm2_frontend_jumpermanifestpublic", data=body, timeout=10,
+                   headers={"X-Requested-With": "XMLHttpRequest"})
+        r.raise_for_status()
+        j = r.json()
+        if j.get("success"):
+            return j
+        # "No dropzone information!" = the cookie expired or belongs to no board: new session once
+    raise RuntimeError(f"Burble: {str(j.get('msg') or 'no data')[:80]}")
+
+
+def _int(v, d=0):
+    try:
+        return int(float(v))
+    except (TypeError, ValueError):
+        return d
+
+
+def burble_height(jump):
+    """Jump height from Burble's jump name: '13.5K Jump - Casa' -> '13.5K', 'Hop & Pop' -> 'H&P'."""
+    t = str(jump or "")
+    m = re.search(r"(\d+(?:\.\d+)?)\s*K\b", t, re.I)
+    if m:
+        return m.group(1) + "K"
+    if re.search(r"hop|h\s*[&/+]\s*p|\bhnp\b", t, re.I):
+        return "H&P"
+    m = re.search(r"\b(\d{1,2}),?(\d{3})\b", t)              # '5,000 ft'
+    if m:
+        return f"{int(m.group(1) + m.group(2)) / 1000:g}K"
+    if re.search(r"organi[sz]er", t, re.I):
+        return "LO"
+    return t[:10]
+
+
+def burble_discipline(j):
+    """FS / Wingsuit / Angle …; tandems and students show as that instead (they have no discipline)."""
+    typ = str(j.get("type") or "")
+    if typ and typ != "Sport Jumper":
+        return typ[:14]
+    return str(j.get("formation_type_name") or "")[:14]
+
+
+def clean_burble_loads(raw, now=None):
+    """Only what the page shows, same rules as Burble's own board (Load.js): load name = plane + number (last
+    word), slots left = max - booked public slots - reserved, time = 'N Mins' / 'Departed' / 'Closed'."""
+    now = now or time.time()
+    loads = []
+    for L in (raw.get("loads") or [])[:20]:
+        if not isinstance(L, dict):
+            continue                  # Burble pads the board with empty [] columns
+        parts = str(L.get("name") or "").split()
+        number = parts[-1] if len(parts) > 1 else ""
+        plane = " ".join(parts[:-1]) if len(parts) > 1 else " ".join(parts)
+        slots = L.get("slots") if isinstance(L.get("slots"), dict) else {}
+        left = _int(L.get("max_slots")) - _int(slots.get("public_slots")) - _int(L.get("reserve_slots"))
+        status = str(L.get("status") or "")[:30]
+        eto = _int(L.get("expected_take_off"))
+        if not eto or (status == "Building"):
+            mins = None
+        elif status in ("Departed", "Back at Gate"):
+            mins = -1
+        else:
+            mins = _int(L.get("time_left"), None)
+        people = []
+        for g in (L.get("groups") or [])[:80]:
+            for j in (g if isinstance(g, list) else [])[:40]:
+                if isinstance(j, dict) and j.get("name"):
+                    people.append({"name": str(j["name"])[:40], "height": burble_height(j.get("jump")),
+                                   "disc": burble_discipline(j), "group": str(j.get("group_number") or "")[:20]})
+        loads.append({"plane": plane[:40], "number": number[:6], "status": status, "minutes": mins,
+                      "slots_left": left, "max_slots": _int(L.get("max_slots")),
+                      "turning": str(L.get("is_turning")) == "1", "fueling": str(L.get("is_fueling")) == "1",
+                      "people": people[:60]})
+    return {"loads": loads, "fetched": int(now)}
+
+
+@app.route("/burble_loads")
+def burble_loads():
+    dz_name = request.args.get("dz", "")
+    dz_id = burble_match(dz_name) if dz_name in DROPZONES else None
+    if not dz_id:
+        return jsonify({"error": "no Burble board for this dropzone"}), 404
+    now = time.time()
+    hit = _burble_cache.get(dz_id)
+    if hit and now - hit[0] < BURBLE_CACHE_S:
+        return jsonify(hit[1])
+    with _burble_lock:
+        hit = _burble_cache.get(dz_id)
+        if hit and time.time() - hit[0] < BURBLE_CACHE_S:
+            return jsonify(hit[1])
+        err = None
+        try:
+            data = clean_burble_loads(_burble_fetch_raw(dz_id))
+            data["board"] = BURBLE_URL.format(dz_id)
+            _burble_cache[dz_id] = (time.time(), data)
+            return jsonify(data)
+        except Exception as e:
+            err = f"{type(e).__name__}: {str(e)[:120]}"
+            e = None                       # don't keep the traceback alive (see the memory notes)
+    print(f"Burble loads failed for {dz_name}: {err}")
+    if hit:                                # last good board, marked stale
+        return jsonify(dict(hit[1], stale=True))
+    return jsonify({"error": "Burble didn't answer", "board": BURBLE_URL.format(dz_id)}), 502
 
 
 # =====================================================

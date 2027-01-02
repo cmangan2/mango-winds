@@ -107,11 +107,12 @@ def main():
             ctx.route("https://dzm.burblesoft.com/**", lambda r: r.fulfill(body="<title>Burble stub</title>", content_type="text/html"))
             pg.evaluate("if (!panelOpen) togglePanel()"); pg.wait_for_timeout(300)
             app_url = pg.url
+            pg.click("#burbleBtn"); pg.wait_for_timeout(600)
             with ctx.expect_page() as newtab:
-                pg.click("#burbleBtn")
+                pg.click("#mfBurbleLink")
             bt = newtab.value; bt.wait_for_load_state()
-            check("Burble opens in a new tab; the app stays open where it was", "dz_id=189" in bt.url and pg.url == app_url and not pg.is_closed(), f"{bt.url} / {pg.url}")
-            bt.close()
+            check("Burble button opens the in-app Manifest; its Burble ↗ opens Burble in a new tab, app stays put", "dz_id=189" in bt.url and pg.url == app_url and not pg.is_closed(), f"{bt.url} / {pg.url}")
+            bt.close(); pg.evaluate("closeManifest()")
             check("DZ Website button links the DZ's home page", pg.evaluate("[getComputedStyle(websiteBtn).display, websiteBtn.getAttribute('href')]") == ["block", "https://skydiveelsinore.com/"], pg.evaluate("[getComputedStyle(websiteBtn).display, websiteBtn.getAttribute('href')]"))
             pg.select_option("#dz", "Skydive Pepperell (Pepperell, MA)"); pg.wait_for_timeout(600)
             check("no DZ Website button when none is on file", pg.evaluate("(pg_sel => { const d=document.getElementById('dz'); d.value='Marshall DZ (Helena, MT)'; d.dispatchEvent(new Event('change')); updateBurbleBtn(); return getComputedStyle(websiteBtn).display; })()") == "none")
@@ -224,6 +225,15 @@ def main():
             sp.append(pg.evaluate("getComputedStyle(sponsorLogo).display"))
             check("Zephyrhills only: Sunshine Factory logo links to their site in a new tab",
                   sp[:3] == ["block", "https://www.sunshinefactorygear.com/", "_blank"] and sp[3] > 100 and sp[4] == "none", sp)
+            pg.select_option("#dz", "Skydive City (Zephyrhills, FL)"); pg.wait_for_timeout(500)
+            pg.click("#burbleBtn"); pg.wait_for_timeout(1500)
+            mf = pg.evaluate("""[getComputedStyle(manifestModal).display, [...document.querySelectorAll('.mf-chip')].map(c => c.innerText.replace(/\\s+/g,' ')),
+                document.querySelectorAll('#mfLoad0 .mf-row').length, document.querySelector('#mfLoad0 .mf-row.lo .mf-name')?.textContent,
+                document.querySelector('#mfLoad1 .mf-row .mf-d')?.textContent, document.querySelectorAll('.mf-card').length]""")
+            check("manifest: in-app cards, slots left, LO row yellow, empty Burble columns skipped",
+                  mf[0] == "flex" and "FULL" in mf[1][0] and "2" in mf[1][1] and mf[2] == 28 and mf[3] == "Lo Organizer" and mf[4] == "Wingsuit" and mf[5] == 2, mf)
+            pg.evaluate("closeManifest()")
+            pg.select_option("#dz", "Skydive New England (Lebanon, ME)"); pg.wait_for_timeout(400)
             pg.evaluate("openShareModal()"); pg.wait_for_timeout(800)
             qr = pg.evaluate("[getComputedStyle(document.getElementById('shareModal')).display, document.getElementById('shareQr').naturalWidth, document.getElementById('shareUrl').textContent]")
             check("share: 🔗 opens a QR code of the site link", qr[0] == "flex" and qr[1] > 100 and qr[2].startswith("localhost:"), qr)

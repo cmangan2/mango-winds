@@ -14,10 +14,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow+Condensed:wght@300;400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.3/dist/leaflet.css">
-<meta name="app-version" content="4.6.69">
+<meta name="app-version" content="4.6.70">
 <script>
 try {
-    const CURRENT_VERSION = "4.6.69";
+    const CURRENT_VERSION = "4.6.70";
     const cached = localStorage.getItem("mwh-version");
     if (cached && cached !== CURRENT_VERSION) {
         localStorage.setItem("mwh-version", CURRENT_VERSION);
@@ -190,6 +190,38 @@ select:focus { border-color: var(--accent); }
 .leaflet-control.sponsor-logo { background: none; border: none; box-shadow: none; line-height: 0; -webkit-tap-highlight-color: transparent; }
 .sponsor-logo img { width: 128px; height: auto; display: block; filter: drop-shadow(0 1px 3px rgba(0,0,0,0.7)); }
 @media (min-width: 900px) { .sponsor-logo img { width: 160px; } }
+/* In-app Burble manifest: scrollable cards instead of Burble's squeezed 4-column board */
+#manifestModal { position: fixed; inset: 0; z-index: 99998; background: var(--bg, #070b10); flex-direction: column; }
+.mf-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px 8px 14px; border-bottom: 1px solid var(--border); }
+.mf-title { font-family: 'Barlow Condensed', sans-serif; font-size: 1.25rem; font-weight: 700; color: #ff8c1a; letter-spacing: 0.04em; }
+.mf-sub { color: var(--muted); font-size: 0.72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mf-btn { display: inline-flex; align-items: center; justify-content: center; height: 34px; width: 34px; background: none; border: 1px solid var(--border); color: var(--muted); border-radius: 8px; font-size: 1rem; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.mf-strip { display: flex; gap: 8px; overflow-x: auto; padding: 10px 12px; border-bottom: 1px solid var(--border); flex-shrink: 0; scrollbar-width: none; }
+.mf-chip { flex: 0 0 auto; display: grid; grid-template-columns: auto auto; column-gap: 10px; align-items: center; background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; padding: 6px 10px; cursor: pointer; font-family: 'Barlow Condensed', sans-serif; color: var(--text); text-align: left; }
+.mf-chip .p { font-size: 0.85rem; white-space: nowrap; }
+.mf-chip .t { font-size: 0.75rem; color: var(--muted); white-space: nowrap; }
+.mf-chip .s { grid-row: 1 / span 2; grid-column: 2; font-size: 1.5rem; font-weight: 700; line-height: 1; text-align: center; }
+.mf-chip .s small { display: block; font-size: 0.55rem; font-weight: 400; letter-spacing: 0.08em; color: var(--muted); }
+/* loads side by side: swipe the screen sideways through them (next loads to the right), each column scrolls down on its own */
+.mf-body { flex: 1; min-height: 0; display: flex; gap: 12px; padding: 12px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; scroll-padding: 0 12px; }
+.mf-card { flex: 0 0 min(86vw, 330px); display: flex; flex-direction: column; min-height: 0; background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; scroll-snap-align: start; }
+.mf-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; padding-bottom: 8px; }
+.mf-row.lo { background: rgba(255,224,51,0.14) !important; }
+.mf-row.lo .mf-name, .mf-row.lo .mf-h { color: #ffe033; font-weight: 700; }
+.mf-card-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; background: rgba(255,140,26,0.08); border-bottom: 1px solid var(--border); }
+.mf-plane { font-family: 'Barlow Condensed', sans-serif; font-size: 1.15rem; font-weight: 700; color: var(--text); line-height: 1.15; }
+.mf-meta { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+.mf-slots { text-align: center; min-width: 58px; border: 1px solid currentColor; border-radius: 10px; padding: 4px 8px; font-family: 'Barlow Condensed', sans-serif; }
+.mf-slots b { display: block; font-size: 1.6rem; line-height: 1; }
+.mf-slots span { font-size: 0.6rem; letter-spacing: 0.1em; text-transform: uppercase; }
+.mf-row { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; padding: 6px 12px; font-size: 0.9rem; border-left: 3px solid transparent; }
+.mf-row:nth-child(even) { background: rgba(255,255,255,0.025); }
+.mf-row.grp { border-left-color: rgba(255,140,26,0.55); }
+.mf-row.gstart { margin-top: 4px; }
+.mf-name { color: var(--text); overflow-wrap: anywhere; }
+.mf-h { font-family: 'Share Tech Mono', monospace; font-size: 0.78rem; color: var(--muted); }
+.mf-d { font-size: 0.72rem; font-weight: 700; border: 1px solid currentColor; border-radius: 999px; padding: 1px 8px; white-space: nowrap; min-width: 30px; text-align: center; }
+.mf-empty { color: var(--muted); padding: 14px 12px; font-size: 0.85rem; }
 .gust-row { display: flex; justify-content: center; gap: 4px; margin-top: 3px; font-size: 0.74rem; white-space: nowrap; line-height: 1.25; }
 .gust-row:first-child { margin-top: 5px; }
 .gust-lbl { color: var(--muted); font-size: 0.68rem; letter-spacing: 0; min-width: 34px; text-align: right; }
@@ -377,7 +409,7 @@ select:focus { border-color: var(--accent); }
             <div class="wc-section"><div class="wc-icon" style="color:#a78bfa">&#x1F58A;&#xFE0F;</div><div><div class="wc-title">Free Draw</div><div class="wc-text">Sketch directly on the map for movement jumps, flocking or any freeform plan. Tap <b>&#x1F58A;&#xFE0F; Free Draw</b> to start: a toolbar at the top of the map lets you pick a <b>color</b> (purple, white, red, yellow, green, cyan, orange, black) and a <b>thickness</b> (thin, medium, thick), <b>&#x21B6; Undo</b> the last line or <b>&#x2715; Clear</b> them all. Tap <b>&#x2713; Done</b> (or the button again) to finish; your drawings stay, and tapping Free Draw again adds more. Your pen choice is remembered on this device. <b>&#x1F9F9; Clear Screen</b> also clears them.</div></div></div>
             <div class="wc-section"><div class="wc-icon" style="color:var(--accent)">&#x2708;&#xFE0F;</div><div><div class="wc-title">Plane Tracker</div><div class="wc-text"><b>Track Plane</b> follows your DZ&rsquo;s aircraft live with a trail and label. While the page is open, planes that are flying are picked up <b>automatically</b>, but only planes that have been entered for this DZ before (enter a new tail number once to add it); tap <b>Stop</b> on one to keep it off. The Track Plane list shows every plane saved for the current DZ; tap the <b>✕</b> on a plane to remove it from that list (this doesn&rsquo;t stop tracking; use <b>Stop</b> for that). If a plane is off-screen, an <b>arrow</b> at the map edge points to it. If a plane&rsquo;s signal drops (often low on final, below receiver coverage), its row shows <b>no signal</b> with how long ago and its last altitude, and the plane fades; after 10 minutes without a signal tracking stops, and its next takeoff is still picked up automatically. Turn on <b>&#x1F514; Takeoff alerts</b> at the bottom of Track Plane to get a notification when any of this DZ&rsquo;s planes takes off, even with the app closed or in the background (on iPhone, add the app to your Home Screen first). Each alert says what time the plane took off, so a late one is easy to spot. Tap <b>ON</b> again to turn them off. While planes are tracked, <b>&#x25A0; Stop Tracking</b> stops all of them in one tap, and <b>&#x2708;&#xFE0F; Planes</b> next to it opens the plane list (add a plane, stop just one, takeoff alerts).</div></div></div>
             <div class="wc-section"><div class="wc-icon" style="color:#00d4ff">&#x1F501;</div><div><div class="wc-title">Last Load &amp; Fetch Plane Data</div><div class="wc-text"><b>Show Last Load</b> draws the most recent flight trail for the planes you choose. <b>Fetch Plane Data</b> pulls the latest flight for selected planes so it&rsquo;s ready to show. If a plane is <b>flying right now</b>, Fetch pulls the <b>load before</b> the one in the air. Trails come from ADS-B Exchange; the server also records every saved plane&rsquo;s flights from live ADS-B and uses that recording when the trail source has nothing (or is behind), so a load that just landed still shows up.</div></div></div>
-            <div class="wc-section"><div class="wc-icon" style="color:#ff8c1a">&#x1F4CB;</div><div><div class="wc-title">Burble Manifest &amp; DZ Website</div><div class="wc-text">If your dropzone runs its manifest on <b>Burble</b>, a <b>&#x1F4CB; Burble Manifest</b> button appears in the panel (under Fetch Plane Data). Tap it to open the DZ&rsquo;s public manifest board (loads, slots, call times) in a new tab. Dropzones are matched to Burble by name, so a DZ that isn&rsquo;t on Burble (or whose name doesn&rsquo;t clearly match) has no button. Under it, <b>&#x1F310; DZ Website</b> opens the dropzone&rsquo;s own website (also in a new tab) when we have it on file. A dropzone added with <b>Add my dropzone</b> gets its website and Burble board looked up automatically within a few minutes.</div></div></div>
+            <div class="wc-section"><div class="wc-icon" style="color:#ff8c1a">&#x1F4CB;</div><div><div class="wc-title">Burble Manifest &amp; DZ Website</div><div class="wc-text">If your dropzone runs its manifest on <b>Burble</b>, a <b>&#x1F4CB; Burble Manifest</b> button appears in the panel (under Fetch Plane Data). Tap it for the <b>Manifest</b>: each load&rsquo;s plane, minutes to call and <b>slots left</b> across the top (tap one to jump to it), then one column per load &mdash; swipe sideways for the next loads, scroll down for everyone on it: name, jump height and discipline (FS, Wingsuit, Angle&hellip;), load organizers in yellow, groups joined by an orange bar. It refreshes every 30 s; <b>Burble &#x2197;</b> opens Burble&rsquo;s own board. Dropzones are matched to Burble by name, so a DZ that isn&rsquo;t on Burble (or whose name doesn&rsquo;t clearly match) has no button. Under it, <b>&#x1F310; DZ Website</b> opens the dropzone&rsquo;s own website (also in a new tab) when we have it on file. A dropzone added with <b>Add my dropzone</b> gets its website and Burble board looked up automatically within a few minutes.</div></div></div>
             <div class="wc-section"><div class="wc-icon" style="color:var(--muted)">&#x2699;&#xFE0F;</div><div><div class="wc-title">Canopy Settings</div><div class="wc-text">Tap <b>Canopy Settings</b> and enter <b>canopy size, exit weight, type</b>, opening altitude and (optionally) a known glide ratio. Add your <b>reserve</b> size and type too. The circle, flight time and descent rate update to match your gear. Your settings are <b>saved on this device</b> and kept through app updates; <b>Reset to defaults</b> clears them.</div></div></div>
             <div class="wc-section"><div class="wc-icon" style="color:var(--red)">&#x1F9F9;</div><div><div class="wc-title">Clear Screen</div><div class="wc-text">The <b>&#x1F9F9; Clear Screen</b> button at the bottom of the panel (under Canopy Settings) removes everything added to the map in one tap: plane tracking and trails, last loads and fetched plane data, the jump run, the landing pattern, drawings and wind particles. The winds and canopy circles stay.</div></div></div>
             <div class="wc-section"><div class="wc-icon" style="color:var(--muted)">&#x2601;&#xFE0F;</div><div><div class="wc-title">Sky &amp; Weather</div><div class="wc-text">Tap <b>&#x2601;&#xFE0F;</b> for the live <b>METAR</b>, decoded into plain language (flight category, ceiling and cloud layers like &ldquo;Broken at 4,000 ft&rdquo;, visibility, wind/gusts, weather like &ldquo;Light rain showers&rdquo;, temp/dew point, altimeter, how old the report is) with warnings, plus an <b>hourly cloud forecast</b> for now and the next 4 hours: coverage %, estimated base and rain chance. Drag the box to move it.</div></div></div>
@@ -523,6 +555,21 @@ select:focus { border-color: var(--accent); }
 </div>
 
 <!-- ── TRACK PLANE MODAL ── -->
+<div id="manifestModal" style="display:none">
+  <div class="mf-head">
+    <div style="min-width:0">
+      <div class="mf-title">📋 Manifest</div>
+      <div id="mfSub" class="mf-sub"></div>
+    </div>
+    <div style="display:flex;gap:6px;align-items:center;flex-shrink:0">
+      <button class="mf-btn" onclick="loadManifest(true)" title="Refresh">↻</button>
+      <a id="mfBurbleLink" class="mf-btn" target="_blank" rel="noopener noreferrer" title="Open Burble's own board" style="text-decoration:none;color:#ff8c1a;border-color:#ff8c1a;width:auto;padding:0 10px;font-size:0.8rem">Burble ↗</a>
+      <button class="mf-btn" onclick="closeManifest()" title="Close" aria-label="Close manifest" style="width:42px;height:42px;font-size:1.2rem">✕</button>
+    </div>
+  </div>
+  <div id="mfStrip" class="mf-strip"></div>
+  <div id="mfBody" class="mf-body"></div>
+</div>
 <div id="trackModal" style="display:none;position:fixed;inset:0;background:rgba(7,11,16,0.88);z-index:99999;align-items:center;justify-content:center;backdrop-filter:blur(4px);padding:16px">
     <div style="background:var(--panel-bg);border:1px solid var(--border);border-radius:16px;max-width:380px;width:100%;display:flex;flex-direction:column;box-shadow:0 24px 64px rgba(0,0,0,0.6);overflow:hidden">
         <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 18px 12px;border-bottom:1px solid var(--border);font-weight:700;font-size:1rem;letter-spacing:0.06em;text-transform:uppercase;color:var(--accent)">
@@ -743,7 +790,7 @@ select:focus { border-color: var(--accent); }
                 <div id="jumpRunInfo" style="display:none"></div>
                 <button id="lastLoadBtn" onclick="openLastLoadModal()" style="margin-top:6px;width:100%;padding:7px 10px;background:var(--card-bg);color:#ffe033;border:1px solid #ffe033;border-radius:6px;font-family:'Barlow Condensed',sans-serif;font-size:0.95rem;cursor:pointer;letter-spacing:0.06em;-webkit-tap-highlight-color:transparent">✈️ Show Last Load</button>
                 <button id="fetchTrailsBtn" onclick="openFetchModal()" style="margin-top:6px;width:100%;padding:6px 10px;background:var(--card-bg);color:#cc88ff;border:1px solid #cc88ff;border-radius:6px;font-family:'Barlow Condensed',sans-serif;font-size:0.95rem;cursor:pointer;letter-spacing:0.06em;-webkit-tap-highlight-color:transparent">🔄 Fetch Plane Data</button>
-                <a id="burbleBtn" href="#" target="_blank" rel="noopener noreferrer" title="Open this dropzone's public Burble manifest board" style="display:none;box-sizing:border-box;margin-top:6px;width:100%;padding:7px 10px;background:var(--card-bg);color:#ff8c1a;border:1px solid #ff8c1a;border-radius:6px;font-family:'Barlow Condensed',sans-serif;font-size:0.95rem;letter-spacing:0.06em;text-align:center;text-decoration:none;-webkit-tap-highlight-color:transparent">📋 Burble Manifest ↗</a>
+                <a id="burbleBtn" href="#" onclick="if(!event.ctrlKey&&!event.metaKey&&!event.shiftKey){event.preventDefault();openManifest();}" target="_blank" rel="noopener noreferrer" title="Manifest: loads, slots left and who's on them" style="display:none;box-sizing:border-box;margin-top:6px;width:100%;padding:7px 10px;background:var(--card-bg);color:#ff8c1a;border:1px solid #ff8c1a;border-radius:6px;font-family:'Barlow Condensed',sans-serif;font-size:0.95rem;letter-spacing:0.06em;text-align:center;text-decoration:none;-webkit-tap-highlight-color:transparent">📋 Burble Manifest ↗</a>
                 <a id="websiteBtn" href="#" target="_blank" rel="noopener noreferrer" title="Open this dropzone's website" style="display:none;box-sizing:border-box;margin-top:6px;width:100%;padding:7px 10px;background:var(--card-bg);color:#4488ff;border:1px solid #4488ff;border-radius:6px;font-family:'Barlow Condensed',sans-serif;font-size:0.95rem;letter-spacing:0.06em;text-align:center;text-decoration:none;-webkit-tap-highlight-color:transparent">🌐 DZ Website ↗</a>
                 <button id="advancedBtn" onclick="openAdvancedModal()" style="margin-top:6px;width:100%;padding:6px 10px;background:var(--card-bg);color:var(--canopy);border:1px solid var(--canopy);border-radius:6px;font-family:'Barlow Condensed',sans-serif;font-size:0.95rem;cursor:pointer;letter-spacing:0.06em;-webkit-tap-highlight-color:transparent">⚙️ Canopy Settings</button>
                 <button id="clearScreenBtn" onclick="clearScreen()" title="Removes plane tracking and trails, last loads, jump run, landing pattern, drawings and wind particles" style="margin-top:6px;width:100%;padding:6px 10px;background:var(--card-bg);color:var(--red);border:1px solid var(--red);border-radius:6px;font-family:'Barlow Condensed',sans-serif;font-size:0.95rem;cursor:pointer;letter-spacing:0.06em;-webkit-tap-highlight-color:transparent">🧹 Clear Screen</button>
@@ -4359,6 +4406,78 @@ function updateSponsorLogo(){
     if (!sp) { a.style.display = "none"; a.removeAttribute("href"); return; }
     a.href = sp.url; a.title = sp.name; const img = a.querySelector("img"); img.src = sp.img; img.alt = sp.name; a.style.display = "block";
 }
+// ── In-app manifest (Burble data, our layout): the 🟠 Burble button opens it; "Burble ↗" still opens their board ──
+const MF_REFRESH_S = 30;
+let _mfTimer = null;
+function mfEsc(t){ return String(t == null ? "" : t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function mfDiscColor(d){
+    d = (d || "").toLowerCase();
+    if (!d) return "var(--muted)";
+    if (d === "fs" || d.includes("belly") || d.includes("rw")) return "#00d4ff";
+    if (d.includes("wing")) return "#cc88ff";
+    if (d.includes("angle") || d.includes("track")) return "#ff8c1a";
+    if (d.includes("free") || d === "ff" || d.includes("head") || d.includes("vfs")) return "#39ff89";
+    if (d.includes("tandem")) return "#ffe033";
+    if (d.includes("student") || d.includes("aff")) return "#ff66aa";
+    if (d.includes("crw") || d.includes("canopy")) return "#ff4f4f";
+    return "#c8d4e0";
+}
+function mfSlotColor(n){ return n <= 0 ? "var(--red)" : n <= 3 ? "var(--orange)" : "var(--green)"; }
+function mfTime(L){
+    if (L.minutes === -1) return { txt: L.status === "Back at Gate" ? "Closed" : "Departed", col: "var(--muted)" };
+    if (L.minutes == null) return { txt: L.status || "—", col: "var(--muted)" };
+    return { txt: `${L.minutes} min`, col: L.minutes <= 5 ? "var(--red)" : "var(--green)" };
+}
+function renderManifest(d){
+    // keep where the user is (sideways load + each column's scroll) across the 30 s refresh
+    const body = document.getElementById("mfBody"), keepX = body.scrollLeft, keepY = [...body.querySelectorAll(".mf-list")].map(e => e.scrollTop);
+    _renderManifest(d);
+    body.scrollLeft = keepX; body.querySelectorAll(".mf-list").forEach((e, i) => { if (keepY[i]) e.scrollTop = keepY[i]; });
+}
+function _renderManifest(d){
+    const dzName = document.getElementById("dz").value;
+    const t = d.fetched ? new Date(d.fetched * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
+    document.getElementById("mfSub").textContent = `${dzName.replace(/ \(.*$/, "")} · updated ${t}${d.stale ? " (Burble not answering, last board)" : ""}`;
+    const loads = d.loads || [];
+    document.getElementById("mfStrip").innerHTML = loads.map((L, i) => { const tm = mfTime(L), sl = Math.max(0, L.slots_left);
+        return `<button class="mf-chip" onclick="document.getElementById('mfLoad${i}').scrollIntoView({behavior:'smooth', inline:'start', block:'nearest'})">
+            <span class="p">${mfEsc(L.plane)} <b>#${mfEsc(L.number)}</b></span>
+            <span class="s" style="color:${mfSlotColor(L.slots_left)}">${L.slots_left <= 0 ? "FULL" : sl}<small>${L.slots_left <= 0 ? "" : "LEFT"}</small></span>
+            <span class="t" style="color:${tm.col}">${mfEsc(tm.txt)}</span></button>`; }).join("");
+    if (!loads.length){ document.getElementById("mfBody").innerHTML = '<div class="mf-empty">No loads on the board right now.</div>'; return; }
+    document.getElementById("mfBody").innerHTML = loads.map((L, i) => {
+        const tm = mfTime(L), col = mfSlotColor(L.slots_left);
+        const base = p => (p.group || "").replace(/-\d+$/, "");
+        const counts = {}; (L.people || []).forEach(p => { const b = base(p); if (b) counts[b] = (counts[b] || 0) + 1; });
+        let prev = null;
+        const rows = (L.people || []).map(p => { const b = base(p), inGrp = b && counts[b] > 1, start = inGrp && b !== prev; prev = b;
+            return `<div class="mf-row${inGrp ? " grp" : ""}${start ? " gstart" : ""}${p.height === "LO" ? " lo" : ""}"${p.height === "LO" ? ' title="Load organizer"' : ""}><span class="mf-name">${mfEsc(p.name)}</span><span class="mf-h">${mfEsc(p.height)}</span><span class="mf-d" style="color:${mfDiscColor(p.disc)}">${mfEsc(p.disc || "—")}</span></div>`; }).join("");
+        return `<div class="mf-card" id="mfLoad${i}">
+            <div class="mf-card-h"><div><div class="mf-plane">${mfEsc(L.plane)} · Load ${mfEsc(L.number)}</div>
+                <div class="mf-meta"><span style="color:${tm.col};font-weight:700">${mfEsc(tm.txt)}</span> · ${mfEsc(L.status)}${L.turning ? " · 🔄 turning" : ""}${L.fueling ? " · ⛽ fueling" : ""} · ${(L.people || []).length}/${L.max_slots} jumpers</div></div>
+                <div class="mf-slots" style="color:${col}"><b>${L.slots_left <= 0 ? "0" : L.slots_left}</b><span>${L.slots_left <= 0 ? "full" : "slots left"}</span></div></div>
+            <div class="mf-list">${rows || '<div class="mf-empty">Nobody manifested yet.</div>'}</div></div>`; }).join("");
+}
+async function loadManifest(manual){
+    const dz = document.getElementById("dz").value;
+    if (manual) document.getElementById("mfSub").textContent = "Refreshing…";
+    try {
+        const r = await fetch(`/burble_loads?dz=${encodeURIComponent(dz)}`);
+        const d = await r.json();
+        if (!r.ok || d.error){ document.getElementById("mfSub").textContent = d.error || "Couldn't load the manifest"; if (!document.querySelector("#mfBody .mf-card")) document.getElementById("mfBody").innerHTML = '<div class="mf-empty">Burble didn\'t answer. Try ↻ or open Burble\'s own board.</div>'; return; }
+        renderManifest(d);
+    } catch(e){ document.getElementById("mfSub").textContent = "Couldn't reach the server"; }
+}
+function openManifest(){
+    const url = BURBLE[document.getElementById("dz").value];
+    document.getElementById("mfBurbleLink").href = url || "#";
+    document.getElementById("mfStrip").innerHTML = ""; document.getElementById("mfBody").innerHTML = '<div class="mf-empty">Loading the manifest…</div>';
+    document.getElementById("manifestModal").style.display = "flex";
+    loadManifest();
+    clearInterval(_mfTimer); _mfTimer = setInterval(() => { if (!document.hidden) loadManifest(); }, MF_REFRESH_S * 1000);
+}
+function closeManifest(){ document.getElementById("manifestModal").style.display = "none"; clearInterval(_mfTimer); _mfTimer = null; }
+
 function updateBurbleBtn(){
     try { updateSponsorLogo(); } catch(e){}
     const a = document.getElementById("burbleBtn"); if (!a) return;

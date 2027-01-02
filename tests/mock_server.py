@@ -56,6 +56,16 @@ m.push_send = _fake_push
 def _test_sent():
     return m.jsonify(_sent)
 
+def _fake_burble(dz_id):
+    ppl = lambda n, fs="FS": [[{"name": f"Jumper {i}", "jump": "13.5K Jump", "type": "Sport Jumper", "formation_type_name": fs, "group_number": f"G{i//2}-{i%2}"}] for i in range(n)]
+    return {"success": True, "loads": [
+        {"name": "Casa 758XP 8", "status": "On Call", "expected_take_off": "1", "time_left": 4, "max_slots": "28", "reserve_slots": 0,
+         "slots": {"public_slots": "28"}, "is_turning": "1", "groups": [[{"name": "Lo Organizer", "jump": "SDC Load Organizer", "type": "Sport Jumper", "formation_type_name": "Angle"}]] + ppl(27)},
+        {"name": "Fox 9421F 9", "status": "On Call", "expected_take_off": "1", "time_left": 14, "max_slots": "13", "reserve_slots": 0,
+         "slots": {"public_slots": "11"}, "groups": ppl(11, "Wingsuit")},
+        [], []]}
+m._burble_fetch_raw = _fake_burble
+
 @m.app.route("/_test/metar", methods=["POST"])
 def _test_metar():
     b = m.request.get_json()
